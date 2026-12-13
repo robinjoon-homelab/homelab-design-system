@@ -1,14 +1,12 @@
-import '@awesome.me/webawesome/dist/components/button/button.js';
-import '@awesome.me/webawesome/dist/components/input/input.js';
-import '@awesome.me/webawesome/dist/components/badge/badge.js';
-import '@awesome.me/webawesome/dist/components/checkbox/checkbox.js';
-import '@awesome.me/webawesome/dist/components/textarea/textarea.js';
-import '@awesome.me/webawesome/dist/components/switch/switch.js';
-import '@awesome.me/webawesome/dist/components/callout/callout.js';
-import '@awesome.me/webawesome/dist/components/card/card.js';
-
-// Layout stays in CSS so server-rendered content can lay out before JS loads.
-export class HlStack extends HTMLElement {}
-export class HlGrid extends HTMLElement {}
-customElements.define('hl-stack', HlStack);
-customElements.define('hl-grid', HlGrid);
+// Generate only the registrations selected by a validated system definition.
+export function registration(tags) {
+  return tags.map(tag => {
+    const name = tag.slice(3);
+    if (tag.startsWith('wa-')) {
+      return "import '@awesome.me/webawesome/dist/components/" + name + '/' + name + ".js';";
+    }
+    const klass = 'Hl' + name[0].toUpperCase() + name.slice(1);
+    return 'export class ' + klass + ' extends HTMLElement {}\n' +
+      'customElements.define(' + JSON.stringify(tag) + ', ' + klass + ');';
+  }).join('\n');
+}

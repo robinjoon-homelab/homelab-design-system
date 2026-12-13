@@ -5,39 +5,71 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { buildTokens, renderTokens } from '../scripts/tokens.mjs';
 
-const source = await readFile(new URL('../tokens/tokens.json', import.meta.url), 'utf8');
-const tokens = JSON.parse(source);
+const homelab = await readFile(new URL('../systems/homelab/tokens.json', import.meta.url), 'utf8');
+const minimal = await readFile(new URL('../systems/minimal/tokens.json', import.meta.url), 'utf8');
+const tokens = JSON.parse(homelab);
 
-test('build exports the original JSON and scopes only --hl-* variables to the root and theme', async (t) => {
-  const root = await mkdtemp(join(tmpdir(), 'homelab-tokens-'));
+test('parallel builds use only their own source and output folders', async (t) => {
+  const root = await mkdtemp(join(tmpdir(), 'design-tokens-'));
   t.after(() => rm(root, { recursive: true, force: true }));
-  await mkdir(join(root, 'tokens'));
-  const file = join(root, 'tokens', 'tokens.json');
-  await writeFile(file, source);
-  await buildTokens(root);
-  const css = await readFile(join(root, 'dist', 'tokens.css'), 'utf8');
-  assert.equal(await readFile(join(root, 'dist', 'tokens.json'), 'utf8'), source);
-  assert.match(css, /^:root,\s*\.hl-theme\s*\{(\s*--hl-[\w-]+: [^;]+;)+\s*\}\s*$/);
-  assert.equal(new Set(css.match(/--hl-[\w-]+:/g)).size, 74);
+  const systems = [homelab, minimal].map((source, index) => ({
+    source,
+    input: join(root, 'inputs', String(index)),
+    output: join(root, 'outputs', String(index)),
+  }));
+  await Promise.all(systems.map(async ({ input, output, source }) => {
+    await mkdir(input, { recursive: true });
+    await writeFile(join(input, 'tokens.json'), source);
+    await buildTokens(input, output);
+  }));
 
-  await writeFile(file, '{}');
-  await assert.rejects(buildTokens(root), /missing version/);
-  assert.equal(await readFile(join(root, 'dist', 'tokens.css'), 'utf8'), css);
-  assert.equal(await readFile(join(root, 'dist', 'tokens.json'), 'utf8'), source);
-});
-
-test('all color pairs preserve both schemes, including short hex values', () => {
-  const css = renderTokens(source);
-  const pairs = [...css.matchAll(/--hl-([\w-]+): light-dark\((#[\da-f]+), (#[\da-f]+)\);/g)];
-  assert.equal(pairs.length, 20);
-  const expand = (hex) => hex.length === 4 ? hex.replace(/[\da-f]/g, '$&$&') : hex;
-  for (const [, name, light, dark] of pairs) {
-    assert.deepEqual([expand(light), expand(dark)], tokens.color[name].slice(0, 2), name);
+  const [, second] = systems;
+  await writeFile(join(second.input, 'tokens.json'), '{}');
+  await assert.rejects(buildTokens(second.input, second.output), /missing version/);
+  for (const { source, output } of systems) {
+    assert.equal(await readFile(join(output, 'tokens.json'), 'utf8'), source);
+    const css = await readFile(join(output, 'tokens.css'), 'utf8');
+    assert.equal(css, renderTokens(source));
+    assert.match(css, /^:root,\s*\.hl-theme\s*\{(\s*--hl-[\w-]+: [^;]+;)+\s*\}\s*$/);
+    assert.equal(new Set(css.match(/--hl-[\w-]+:/g)).size, 74);
   }
 });
 
+test('Minimal shares layout steps but uses its own palette and smaller corners', () => {
+  const alternate = JSON.parse(minimal);
+  assert.deepEqual(alternate.space, tokens.space);
+  for (const mode of [0, 1]) {
+    assert.notEqual(alternate.color.action[mode], tokens.color.action[mode]);
+    assert.notEqual(alternate.color.paper[mode], tokens.color.paper[mode]);
+  }
+  assert.ok(alternate.radius.control < tokens.radius.control);
+  assert.ok(alternate.radius.group < tokens.radius.group);
+});
+
+for (const [name, source] of Object.entries({ homelab, minimal })) {
+  test(`${name} preserves 20 color pairs and checks contrast in both modes`, () => {
+    const { color } = JSON.parse(source);
+    const css = renderTokens(source);
+    const pairs = [...css.matchAll(/--hl-([\w-]+): light-dark\((#[\da-f]+), (#[\da-f]+)\);/g)];
+    assert.equal(pairs.length, 20);
+    const expand = (hex) => hex.length === 4 ? hex.replace(/[\da-f]/g, '$&$&') : hex;
+    for (const [, role, light, dark] of pairs) {
+      assert.deepEqual([expand(light), expand(dark)], color[role].slice(0, 2), role);
+    }
+    for (const [i, mode] of ['light', 'dark'].entries()) {
+      for (const [role, threshold] of [['ink', '4.5'], ['focus', '3']]) {
+        const data = JSON.parse(source);
+        data.color[role][i] = color.paper[i];
+        assert.throws(() => renderTokens(JSON.stringify(data)), {
+          message: `${mode} ${role}/paper: 1.0000 < ${threshold}`,
+        });
+      }
+    }
+  });
+}
+
 test('typography keeps precise line heights and dimensions keep their units', () => {
-  const values = new Map([...renderTokens(source).matchAll(/--hl-([\w-]+): ([^;]+);/g)]
+  const values = new Map([...renderTokens(homelab).matchAll(/--hl-([\w-]+): ([^;]+);/g)]
     .map(([, name, value]) => [name, value]));
   for (const [role, [size, leading, weight]] of Object.entries(tokens.type)) {
     assert.equal(values.get(`${role}-size`), `${size / 16}rem`);
@@ -57,7 +89,7 @@ test('typography keeps precise line heights and dimensions keep their units', ()
 });
 
 test('duplicate, missing and unknown roles fail validation', () => {
-  const repeated = source.replace('"ink":', '"\\u0069nk": null, "ink":');
+  const repeated = homelab.replace('"ink":', '"\\u0069nk": null, "ink":');
   assert.throws(() => renderTokens(repeated), /duplicate key: ink/);
   const data = structuredClone(tokens);
   delete data.color.focus;

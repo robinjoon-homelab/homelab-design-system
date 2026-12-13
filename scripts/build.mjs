@@ -5,13 +5,11 @@ import { mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { buildCatalog } from './catalog.mjs';
 import { buildTokens } from './tokens.mjs';
+import { getSystems, writeJson } from './systems.mjs';
 import { components } from '../src/catalog.js';
+import { registration } from '../src/index.js';
 
 const read = file => readFile(file, 'utf8');
-const pkg = JSON.parse(await read('package.json'));
-const output = (file, contents) => writeFile(join('dist', file), contents);
-await mkdir('dist', { recursive: true });
-await Promise.all([buildTokens(), buildCatalog()]);
 
 // Extract only the theme variables. The upstream global resets would style the host editor.
 const styles = 'node_modules/@awesome.me/webawesome/dist/styles';
@@ -37,43 +35,80 @@ for (const [variant, role] of Object.entries({ success: 'ok', warning: 'warn', d
     );
   }
 }
-const gapRules = components['hl-stack'].props.gap.options.map(({ value }) =>
-  'hl-stack[gap="' + value + '"] { gap: var(--hl-space-' + value + '); }\n' +
-  'hl-grid[gap="' + value + '"] { --hl-grid-gap: var(--hl-space-' + value + '); }'
-);
-const css = [
-  (await read('dist/tokens.css')).replace(/^:root,\s*/, ''),
-  '.hl-theme {', ...variables, '}',
-  await read('src/theme.css'), await read('src/layouts.css'), ...gapRules, '',
-].join('\n');
-await output('homelab.css', css);
 
-const { metafile } = await build({
-  entryPoints: ['src/index.js', 'src/flow.js'],
-  target: 'es2022', platform: 'browser', format: 'esm', bundle: true, metafile: true,
-  outdir: 'dist', minify: true, legalComments: 'inline',
-});
+async function stylesheet(system, selected, dir, dist) {
+  const layouts = [];
+  for (const key of ['stack', 'grid', 'cluster']) {
+    const tag = 'hl-' + key;
+    if (!selected[tag]) continue;
+    layouts.push(await read('src/' + key + '.css'));
+    const gap = key === 'grid' ? '--hl-grid-gap' : 'gap';
+    for (const { value } of selected[tag].props.gap.options) {
+      layouts.push(tag + '[gap="' + value + '"] { ' + gap + ': var(--hl-space-' + value + '); }');
+    }
+  }
+  const css = [
+    (await read(join(dist, 'tokens.css'))).replace(/^:root,\s*/, ''),
+    '.hl-theme {', ...variables, '}', await read('src/theme.css'), ...layouts,
+    await read(join(dir, 'theme.css')), '',
+  ].join('\n');
+  if (/@import|url\s*\(|:root\b/i.test(css)) throw Error('Unexpected global or external style: ' + system.id);
+  await writeFile(join(dist, system.id + '.css'), css);
+}
 
-// Keep attribution with the offline copy, including transitive code in the JS bundle.
-const roots = new Set();
-for (const file of Object.keys(metafile.inputs)) {
-  const root = file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
-  if (root) roots.add(root);
+async function bundle(selected, dist) {
+  const options = { target: 'es2022', platform: 'browser', format: 'esm', bundle: true, minify: true, legalComments: 'inline' };
+  const { metafile } = await build({
+    ...options, metafile: true, outfile: join(dist, 'index.js'),
+    stdin: { contents: registration(Object.keys(selected)), resolveDir: process.cwd() },
+  });
+  // The document renderer must reject even valid components from a different system.
+  await build({
+    ...options, entryPoints: ['src/flow.js'], outfile: join(dist, 'flow.js'),
+    plugins: [{
+      name: 'selected-catalog',
+      setup(builder) {
+        builder.onLoad({ filter: /[\\/]src[\\/]catalog\.js$/ }, () => ({
+          contents: 'export const components = ' + JSON.stringify(selected),
+        }));
+      },
+    }],
+  });
+  return metafile;
 }
-const notices = ['Third-party software included in the browser bundle.'];
-for (const root of [...roots].sort()) {
-  const meta = JSON.parse(await read(join(root, 'package.json')));
-  const license = (await readdir(root)).find(name => /^licen[cs]e(\.(txt|md))?$/i.test(name));
-  notices.push('## ' + meta.name + ' ' + meta.version,
-    license ? (await read(join(root, license))).trim() : meta.license);
-}
-await output('THIRD_PARTY_NOTICES.md', notices.join('\n\n') + '\n');
 
-const assets = ['index.js', 'homelab.css', 'flow.js', 'tokens.json', 'tokens.css',
-  'catalog.json', 'custom-elements.json', 'THIRD_PARTY_NOTICES.md'];
-const sha256 = {};
-for (const file of assets) {
-  sha256[file] = createHash('sha256').update(await readFile(join('dist', file))).digest('hex');
+async function noticesFor(metafile) {
+  // Keep attribution with the offline copy, including transitive code in the JS bundle.
+  const roots = new Set();
+  for (const file of Object.keys(metafile.inputs)) {
+    const root = file.match(/^(.*node_modules\/(?:@[^/]+\/)?[^/]+)\//)?.[1];
+    if (root) roots.add(root);
+  }
+  const notices = ['Third-party software included in the browser bundle.'];
+  for (const root of [...roots].sort()) {
+    const meta = JSON.parse(await read(join(root, 'package.json')));
+    const license = (await readdir(root)).find(name => /^licen[cs]e(\.(txt|md))?$/i.test(name));
+    notices.push('## ' + meta.name + ' ' + meta.version,
+      license ? (await read(join(root, license))).trim() : meta.license);
+  }
+  return notices.join('\n\n') + '\n';
 }
-await output('release.json', JSON.stringify({ name: pkg.name, version: pkg.version, sha256 }, null, 2) + '\n');
-console.log(pkg.name + '@' + pkg.version + ' · ' + Object.keys(components).length + ' components');
+
+for (const system of await getSystems(process.argv[2])) {
+  const { id, name, label, version } = system;
+  const dir = join('systems', id);
+  const dist = join(dir, 'dist');
+  const selected = Object.fromEntries(system.components.map(key => [key, components[key]]));
+  await mkdir(dist, { recursive: true });
+  await Promise.all([buildTokens(dir, dist), buildCatalog(system, dist, selected)]);
+  await stylesheet(system, selected, dir, dist);
+  const meta = await bundle(selected, dist);
+  await writeFile(join(dist, 'THIRD_PARTY_NOTICES.md'), await noticesFor(meta));
+  const sha256 = {};
+  for (const file of ['index.js', id + '.css', 'flow.js', 'tokens.json', 'tokens.css',
+    'catalog.json', 'custom-elements.json', 'THIRD_PARTY_NOTICES.md']) {
+    sha256[file] = createHash('sha256').update(await readFile(join(dist, file))).digest('hex');
+  }
+  await writeJson(join(dist, 'release.json'), { systemId: id, name, label, version, sha256 });
+  console.log(name + '@' + version + ' · ' + system.components.length + ' components');
+}

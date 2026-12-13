@@ -1,4 +1,4 @@
-name: Verify design system
+name: Verify design systems
 
 on:
   push:
@@ -28,6 +28,6 @@ jobs:
         with:
           name: design-system-${{ github.sha }}
           path: |
-            artifacts/*.tgz
-            dist/release.json
+            artifacts/packages/
+            artifacts/registry.json
           if-no-files-found: error

@@ -59,4 +59,11 @@ export const components = {
     label: '격자 배치', content: 'children',
     props: { columns: choice('열 수', { 1: '1열', 2: '2열', 3: '3열', 4: '4열' }), gap },
   },
+  'hl-cluster': {
+    label: '자동 줄바꿈 배치', content: 'children',
+    props: {
+      gap,
+      justify: choice('가로 정렬', { start: '시작', center: '가운데', end: '끝', between: '사이 간격 균등' }),
+    },
+  },
 };

@@ -1,31 +1,57 @@
-# Homelab Design System
+# 디자인 시스템 관리 저장소
 
-화면 흐름 시안과 React·Thymeleaf 앱이 같은 Web Components와 디자인 토큰을 사용한다. 앱 서버나 문서 서비스에 접속하지 않고 로컬에서 빌드할 수 있다.
+한 저장소에서 여러 디자인 시스템을 만들고 수정한다. 시스템마다 색상·크기·부품·배치·버전과 npm 패키지가 독립적이다. 화면 흐름 문서와 앱은 필요한 패키지만 사용한다. 공통 도구를 실행하는 루트 프로젝트는 배포하지 않는다.
 
-## 실행
+| 시스템 | npm 패키지 | 초기 구성 |
+| --- | --- | --- |
+| [Homelab](systems/homelab/system.json) | `@robinjoon-homelab/design-system` | 청록색, Web Awesome 8종과 세로·가로 배치 및 격자 |
+| [Minimal](systems/minimal/system.json) | `@robinjoon-homelab/design-system-minimal` | 파란색, 버튼·입력·배지·체크박스, 스택·자동 줄바꿈 배치 |
 
-Node.js 22.13 이상과 npm을 사용한다. [GitHub Actions](https://github.com/robinjoon-homelab/homelab-design-system/actions/workflows/verify.yml)의 성공한 실행에서도 해당 커밋의 패키지와 파일별 해시를 받을 수 있다.
+## 실행과 검증
+
+Node.js 22.13 이상과 npm을 사용한다. 같은 버전의 앱 소스나 문서 서버가 없어도 실행할 수 있다.
 
 ```sh
 npm ci --ignore-scripts
+npm run system
 npm run verify
 npm run preview
 ```
 
-[비교 화면](http://127.0.0.1:6018/)에서 버튼 모양·색상·크기·테마와 로딩·비활성 상태를 바꿔 본다. [브라우저 검사](http://127.0.0.1:6018/?verify)에서 부품 등록, 여러 줄 배치와 폼 격리를 검사한다. 예시에는 실제 데이터나 저장 API가 없다.
+비교 화면에서 [Homelab](http://127.0.0.1:6018/?verify&system=homelab)과 [Minimal](http://127.0.0.1:6018/?verify&system=minimal)을 선택한다. 원하는 부품의 속성을 바꿔 화면 흐름·React·HTML의 결과를 비교한다. 주소에 `verify`가 있으면 브라우저에서 레이아웃·긴 한글·선택·폼 격리 검사도 실행한다.
 
-`npm run storybook`으로 [Storybook](http://localhost:6017/)을 연다. 색상 20쌍, 화면 구성 예시, 버튼 상태와 흐름 미리보기를 제공한다. 정적 결과는 `npm run build-storybook`으로 만든다. 새로 내려받은 저장소에서는 `npm run build`를 먼저 실행한다.
+`npm run storybook`은 [Storybook](http://localhost:6017/)에서 시스템과 색상 모드를 선택할 수 있게 한다. 한 페이지에 여러 버전의 같은 태그가 중복 등록되지 않도록 독립된 미리보기 프레임을 쓴다.
 
-## 배포 파일 사용
+## 시스템 추가와 수정
 
-`npm run verify`는 토큰·명세·번들을 만들고, 단위 테스트와 두 예시 빌드를 실행한 뒤 `artifacts/`에 npm 패키지를 생성해 별도 디렉터리에서 오프라인 설치를 확인한다. npm 레지스트리에 올리지 않는다. 다른 프로젝트에서는 생성한 파일을 `npm install ./robinjoon-homelab-design-system-0.1.0.tgz`로 설치한다.
+```sh
+npm run system -- create studio-blue minimal
+npm run build -- studio-blue
+npm run bundle -- studio-blue
+```
+
+위 명령은 Minimal을 복제해 별도 시스템을 만드는 예시다. 기존 이름을 덮어쓰지 않는다. 시스템 원본은 `systems/<id>/` 아래 세 파일로 관리한다.
+
+- `system.json`은 디렉터리명과 같은 ID, 표시 이름, 고유 패키지명, 세 자리 버전, 선택할 태그를 지정한다.
+- `tokens.json`은 밝은색과 어두운색, 글꼴·크기·간격을 관리한다. 파일의 `version`은 토큰 형식의 버전이다.
+- `theme.css`는 해당 시스템만의 부품 모양을 지정한다. [공통 부품 목록](src/catalog.js)과 [작업 지침](AGENTS.md)을 참고한다.
+
+## 개별 패키지와 버전
+
+`npm run bundle -- minimal`은 Minimal만 빌드해 `artifacts/packages/minimal/`에 설치 파일과 SHA-256을 만든다. `npm run bundle`은 모든 시스템과 [빌드 도구](scripts/package.mjs)가 생성하는 `artifacts/registry.json`을 함께 갱신한다. 선택하지 않은 시스템의 버전은 바뀌지 않는다.
+
+[GitHub Actions](https://github.com/robinjoon-homelab/homelab-design-system/actions/workflows/verify.yml)는 검증된 패키지와 목록을 보관한다. 개별 GitHub Release는 기본 브랜치에서 [발행 워크플로](.github/workflows/release.yml)에 시스템 ID를 입력해 실행한다. 태그는 `<id>/v<version>` 형식이다. 이미 발행한 버전은 덮어쓰지 않는다. npm 레지스트리에는 게시하지 않는다.
+
+```sh
+npm install ./robinjoon-homelab-design-system-0.2.0.tgz
+```
 
 ```js
 import '@robinjoon-homelab/design-system';
 import '@robinjoon-homelab/design-system/homelab.css';
 ```
 
-표준 HTML이나 Thymeleaf에서는 `dist/index.js`와 `dist/homelab.css`를 같은 버전에서 가져와 직접 제공한다. [Thymeleaf 예제](examples/thymeleaf.html)와 [React 예제](examples/main.jsx)를 참고한다.
+표준 HTML이나 Thymeleaf에서는 선택한 패키지의 `dist/index.js`와 `dist/<id>.css`를 같은 버전에서 가져와 직접 제공한다. [Thymeleaf 예제](examples/thymeleaf.html)와 [React 예제](examples/main.jsx)를 참고한다.
 
 ```html
 <link rel="stylesheet" href="/ui/homelab.css">
@@ -65,9 +91,4 @@ document.querySelector('.hl-theme').append(view);
 - 미리보기 부품은 저장한 값을 표시한다. 실제 입력·폼 전송을 맡기지 않는다. 권한 확인, 저장, 주석, 화면 전환, 과거 리비전 연결은 소비 앱이 소유한다.
 - 편집기는 `catalog.json`에 허용된 한글 속성 목록만 사용한다. `custom-elements.json`은 코드 도구용 전체 공개 API 정보다. 여기에 있는 모든 옵션을 문서에 허용하지 않는다.
 
-## 범위와 원본
-
-- `wa-button`, `wa-input`, `wa-textarea`, `wa-checkbox`, `wa-switch`, `wa-badge`, `wa-card`, `wa-callout`은 [Web Awesome](https://webawesome.com/)을 사용한다. `hl-stack`과 `hl-grid`는 공통 배치를 제공한다.
-- [공통 토큰](tokens/tokens.json)은 초기 홈랩 앱의 디자인 값에서 출발했다. 이 저장소가 생성하는 파일의 원본은 이 JSON이다. 기존 앱은 해당 버전을 명시적으로 채택해야 한다.
-- `dist/release.json`은 파일별 SHA-256과 패키지 버전을 담는다. 이전 버전의 재현을 위해 소비자가 사용한 패키지와 해시를 함께 보관한다. `dist/THIRD_PARTY_NOTICES.md`도 함께 배포한다.
-- 변경과 검증 절차는 [에이전트 작업 지침](AGENTS.md)을 따른다.
+패키지별 `/theme.css`는 해당 시스템의 CSS를 가리킨다. 기존 Homelab의 `/homelab.css`도 계속 제공한다. 과거 리비전을 재현하려면 시스템 ID, 버전, 원래 설치 파일과 `dist/release.json`을 보존한다. 정적 자산을 반출할 때는 `dist/THIRD_PARTY_NOTICES.md`를 포함한다. 소비 앱의 저장·권한·댓글·전환은 [패키지 명세](scripts/catalog.mjs)와 별개다.

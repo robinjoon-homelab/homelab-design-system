@@ -1,0 +1,14 @@
+{
+  "id": "minimal",
+  "label": "Minimal",
+  "name": "@robinjoon-homelab/design-system-minimal",
+  "version": "0.1.0",
+  "components": [
+    "wa-button",
+    "wa-input",
+    "wa-badge",
+    "wa-checkbox",
+    "hl-stack",
+    "hl-cluster"
+  ]
+}

@@ -1,0 +1,12 @@
+hl-stack {
+  min-width: 0;
+  gap: var(--hl-space-12);
+}
+hl-stack > * { min-width: 0; }
+hl-stack { display: flex; flex-direction: column; }
+hl-stack[direction="row"] { flex-direction: row; }
+hl-stack[wrap] { flex-wrap: wrap; }
+hl-stack[align="center"] { align-items: center; }
+hl-stack[align="start"] { align-items: flex-start; }
+hl-stack[align="end"] { align-items: flex-end; }
+hl-stack[align="stretch"] { align-items: stretch; }

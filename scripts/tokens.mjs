@@ -157,11 +157,10 @@ export function renderTokens(source) {
   return `:root,\n.hl-theme {\n${lines.join('\n')}\n}\n`;
 }
 
-export async function buildTokens(root = join(import.meta.dirname, '..')) {
-  const source = await readFile(join(root, 'tokens', 'tokens.json'), 'utf8');
+export async function buildTokens(sourceDir, distDir) {
+  const source = await readFile(join(sourceDir, 'tokens.json'), 'utf8');
   const css = renderTokens(source);
-  const dist = join(root, 'dist');
-  await mkdir(dist, { recursive: true });
-  await writeFile(join(dist, 'tokens.css'), css);
-  await writeFile(join(dist, 'tokens.json'), source);
+  await mkdir(distDir, { recursive: true });
+  await writeFile(join(distDir, 'tokens.css'), css);
+  await writeFile(join(distDir, 'tokens.json'), source);
 }

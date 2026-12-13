@@ -1,0 +1,11 @@
+hl-cluster {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: var(--hl-space-12);
+  min-width: 0;
+}
+hl-cluster > * { min-width: 0; }
+hl-cluster[justify="between"] { justify-content: space-between; }
+hl-cluster[justify="end"] { justify-content: flex-end; }
+hl-cluster[justify="center"] { justify-content: center; }

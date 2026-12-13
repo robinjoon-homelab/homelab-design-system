@@ -1,7 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
+import { join } from 'node:path';
 import { components } from '../src/catalog.js';
 
-const layouts = { 'hl-stack': 'HlStack', 'hl-grid': 'HlGrid' };
+const layouts = { 'hl-stack': 'HlStack', 'hl-grid': 'HlGrid', 'hl-cluster': 'HlCluster' };
 
 function layoutDeclaration(tagName, spec) {
   const attributes = Object.entries(spec.props).map(([name, rule]) => ({
@@ -46,9 +47,9 @@ function webAwesomeDeclaration(tagName, spec, upstream) {
   };
 }
 
-export function createManifest(upstream) {
+export function createManifest(upstream, selected = components) {
   const source = upstream.modules.flatMap(module => module.declarations ?? []);
-  const declarations = Object.entries(components).map(([tagName, spec]) =>
+  const declarations = Object.entries(selected).map(([tagName, spec]) =>
     Object.hasOwn(layouts, tagName)
       ? layoutDeclaration(tagName, spec)
       : webAwesomeDeclaration(tagName, spec, source),
@@ -60,14 +61,17 @@ export function createManifest(upstream) {
   return { schemaVersion: '1.0.0', modules: [{ kind: 'javascript-module', path, declarations, exports }] };
 }
 
-export async function buildCatalog() {
+export async function buildCatalog(system, distDir, selected) {
   const pkg = JSON.parse(await readFile('package.json', 'utf8'));
   const upstream = JSON.parse(await readFile('node_modules/@awesome.me/webawesome/dist/custom-elements.json', 'utf8'));
   const webAwesomeVersion = pkg.devDependencies['@awesome.me/webawesome'];
   if (upstream.package.version !== webAwesomeVersion) throw new Error('Web Awesome version mismatch');
-  const manifest = createManifest(upstream);
-  const catalog = { schemaVersion: 1, version: pkg.version, webAwesomeVersion, components };
-  await mkdir('dist', { recursive: true });
-  await writeFile('dist/custom-elements.json', JSON.stringify(manifest, null, 2) + '\n');
-  await writeFile('dist/catalog.json', JSON.stringify(catalog, null, 2) + '\n');
+  const manifest = createManifest(upstream, selected);
+  const catalog = {
+    schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
+    version: system.version, webAwesomeVersion, components: selected,
+  };
+  await mkdir(distDir, { recursive: true });
+  await writeFile(join(distDir, 'custom-elements.json'), JSON.stringify(manifest, null, 2) + '\n');
+  await writeFile(join(distDir, 'catalog.json'), JSON.stringify(catalog, null, 2) + '\n');
 }

@@ -1,6 +1,6 @@
 {
-  "name": "@robinjoon-homelab/design-system",
-  "version": "0.1.0",
+  "name": "@robinjoon-homelab/design-systems",
+  "version": "0.2.0",
   "description": "Homelab UI for HTML, React and screen flow previews",
   "repository": {
     "type": "git",
@@ -11,20 +11,6 @@
   "engines": {
     "node": ">=22.13.0"
   },
-  "files": [
-    "dist/"
-  ],
-  "customElements": "dist/custom-elements.json",
-  "exports": {
-    ".": "./dist/index.js",
-    "./flow": "./dist/flow.js",
-    "./homelab.css": "./dist/homelab.css",
-    "./tokens.css": "./dist/tokens.css",
-    "./tokens.json": "./dist/tokens.json",
-    "./catalog.json": "./dist/catalog.json",
-    "./custom-elements.json": "./dist/custom-elements.json",
-    "./release.json": "./dist/release.json"
-  },
   "scripts": {
     "build": "node scripts/build.mjs",
     "test": "node --test tests/*.test.mjs",
@@ -34,7 +20,8 @@
     "check:package": "node scripts/check-pack.mjs",
     "build:demo": "vite build examples --outDir ../artifacts/demo --emptyOutDir --base ./",
     "preview": "vite preview examples --outDir ../artifacts/demo --host 127.0.0.1 --port 6018 --strictPort",
-    "prepack": "npm run build"
+    "system": "node scripts/manage.mjs",
+    "bundle": "node scripts/bundle.mjs"
   },
   "devDependencies": {
     "@awesome.me/webawesome": "3.16.0",
@@ -47,5 +34,6 @@
     "react-dom": "19.2.4",
     "storybook": "10.6.10",
     "vite": "7.3.8"
-  }
+  },
+  "private": true
 }

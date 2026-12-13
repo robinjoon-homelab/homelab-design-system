@@ -75,9 +75,6 @@
   min-height: max(var(--wa-form-control-height), var(--hl-compact-min));
   padding-inline: var(--hl-space-8);
 }
-.hl-theme wa-button[appearance="plain"][variant="brand"]::part(button) {
-  color: var(--hl-action);
-}
 .hl-theme wa-button:focus-within::part(button) {
   outline: var(--hl-focus-width) solid var(--hl-focus);
   outline-offset: var(--hl-focus-offset);

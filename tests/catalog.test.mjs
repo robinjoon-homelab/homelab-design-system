@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
-import { readFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm } from 'node:fs/promises';
+import { join } from 'node:path';
 import test from 'node:test';
-import { createManifest } from '../scripts/catalog.mjs';
+import { buildCatalog, createManifest } from '../scripts/catalog.mjs';
 import { components } from '../src/catalog.js';
 import { createPreview, validateNode } from '../src/flow.js';
 
@@ -11,11 +12,13 @@ const button = {
   props: { appearance: 'plain', variant: 'brand', size: 's' },
 };
 
-test('the manifest lists exactly the adopted tags and exposes public references separately from editor props', () => {
-  const tags = [
-    'wa-button', 'wa-input', 'wa-badge', 'wa-checkbox', 'wa-textarea', 'wa-switch',
-    'wa-callout', 'wa-card', 'hl-stack', 'hl-grid',
-  ].sort();
+const homelabTags = [
+  'wa-button', 'wa-input', 'wa-badge', 'wa-checkbox', 'wa-textarea', 'wa-switch',
+  'wa-callout', 'wa-card', 'hl-stack', 'hl-grid',
+];
+
+test('the common manifest exposes public references separately from editor props', () => {
+  const tags = [...homelabTags, 'hl-cluster'].sort();
   const { modules: [module] } = createManifest(upstream);
   assert.deepEqual(module.declarations.map(item => item.tagName).sort(), tags);
   assert.deepEqual(module.exports.map(item => item.name).sort(), tags);
@@ -26,6 +29,43 @@ test('the manifest lists exactly the adopted tags and exposes public references 
   assert.ok(!Object.hasOwn(components['wa-button'].props, 'href'));
   const grid = module.declarations.find(item => item.tagName === 'hl-grid');
   assert.equal(grid.attributes.find(item => item.name === 'columns').type.text, "'1' | '2' | '3' | '4'");
+});
+
+test('each system emits only its own components, package identity and version', async t => {
+  const root = await mkdtemp(join(process.cwd(), '.catalog-test-'));
+  t.after(() => rm(root, { recursive: true, force: true }));
+  const systems = [
+    { id: 'homelab', label: '홈랩', name: '@test/home', version: '1.2.3', components: homelabTags },
+    { id: 'buttons', label: '버튼 모음', name: '@test/buttons', version: '2.0.0', components: ['hl-cluster', 'wa-button'] },
+  ];
+  for (const system of systems) {
+    const selected = Object.fromEntries(system.components.map(tag => [tag, components[tag]]));
+    const output = join(root, system.id);
+    await buildCatalog(system, output, selected);
+    const catalog = JSON.parse(await readFile(join(output, 'catalog.json'), 'utf8'));
+    assert.deepEqual(catalog, {
+      schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
+      version: system.version, webAwesomeVersion: upstream.package.version, components: selected,
+    });
+    const manifest = JSON.parse(await readFile(join(output, 'custom-elements.json'), 'utf8'));
+    const [module] = manifest.modules;
+    assert.deepEqual(module.declarations.map(item => item.tagName), system.components);
+    assert.deepEqual(module.exports.map(item => item.name), system.components);
+  }
+});
+
+test('cluster keeps wrapping and vertical alignment fixed, with configurable gaps and justification', () => {
+  const node = { id: 'buttons', component: 'hl-cluster', children: [button] };
+  const { modules: [module] } = createManifest(upstream, { 'hl-cluster': components['hl-cluster'] });
+  const [cluster] = module.declarations;
+  assert.equal(cluster.name, 'HlCluster');
+  assert.deepEqual(cluster.attributes.map(item => item.name), ['gap', 'justify']);
+  for (const justify of ['start', 'center', 'end', 'between']) {
+    validateNode({ ...node, props: { gap: '12', justify } });
+  }
+  for (const props of [{ gap: '10' }, { justify: 'stretch' }, { align: 'start' }, { wrap: false }]) {
+    assert.throws(() => validateNode({ ...node, props }), TypeError);
+  }
 });
 
 test('a removed attribute or choice in the installed Web Awesome package breaks the build', () => {

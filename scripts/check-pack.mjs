@@ -1,47 +1,42 @@
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdir, mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { readJson } from './systems.mjs';
+import './package.mjs';
 
-const npm = (cwd, ...args) => execFileSync(process.execPath, [process.env.npm_execpath, ...args], {
-  cwd, encoding: 'utf8', env: { ...process.env, npm_config_update_notifier: 'false' },
-});
-const pkg = JSON.parse(await readFile('package.json', 'utf8'));
-const release = JSON.parse(await readFile('dist/release.json', 'utf8'));
-const out = resolve('artifacts');
-await mkdir(out, { recursive: true });
-const [packed] = JSON.parse(npm(process.cwd(), 'pack', '--json', '--ignore-scripts', '--pack-destination', out));
-assert.equal(packed.name, release.name);
-assert.equal(packed.version, release.version);
-const expected = new Set(['package.json', 'README.md', 'dist/release.json',
-  ...Object.keys(release.sha256).map(name => 'dist/' + name)]);
-assert.deepEqual(new Set(packed.files.map(file => file.path)), expected, 'Check files in the tarball');
-
-// Exercise the consumer paths outside this checkout, without the registry or any install hooks.
-const consumer = await mkdtemp(join(tmpdir(), 'homelab-ui-'));
-try {
-  await verifyInstall(consumer);
-} finally {
-  await rm(consumer, { recursive: true, force: true });
-}
-console.log('Verified offline install: artifacts/' + packed.filename);
-
-async function verifyInstall(consumer) {
-  await writeFile(join(consumer, 'package.json'), '{"private":true,"type":"module"}');
-  npm(consumer, 'install', '--offline', '--no-fund', '--no-audit', '--ignore-scripts', join(out, packed.filename));
-  const dir = join(consumer, 'node_modules', pkg.name);
-  for (const [file, hash] of Object.entries(release.sha256)) {
-    const bytes = await readFile(join(dir, 'dist', file));
-    assert.equal(createHash('sha256').update(bytes).digest('hex'), hash, file);
-  }
-  const test = `
-    import { validateNode } from '${pkg.name}/flow';
-    for (const name of ${JSON.stringify(Object.keys(pkg.exports))}) {
-      import.meta.resolve(name.replace(/^\\./, '${pkg.name}'));
+const registry = await readJson('artifacts/registry.json');
+for (const { id, version, name, path, sha256 } of registry.systems) {
+  const consumer = await mkdtemp(join(tmpdir(), 'homelab-ui-'));
+  try {
+    const bytes = await readFile(resolve('artifacts', path));
+    assert.equal(createHash('sha256').update(bytes).digest('hex'), sha256);
+    await writeFile(join(consumer, 'package.json'), '{"private":true,"type":"module"}');
+    execFileSync(process.execPath, [process.env.npm_execpath, 'install', '--offline', '--ignore-scripts',
+      '--no-fund', '--no-audit', resolve('artifacts', path)], { cwd: consumer });
+    const dir = join(consumer, 'node_modules', name);
+    const pkg = await readJson(join(dir, 'package.json'));
+    const release = await readJson(join(dir, 'dist/release.json'));
+    assert.equal(release.version, version);
+    assert.equal(release.systemId, id);
+    for (const [file, hash] of Object.entries(release.sha256)) {
+      const data = await readFile(join(dir, 'dist', file));
+      assert.equal(createHash('sha256').update(data).digest('hex'), hash, file);
     }
-    validateNode({ id: 'finish', component: 'wa-button', props: { size: 's' }, text: '편집 마치기' });
-  `;
-  execFileSync(process.execPath, ['--input-type=module', '-e', test], { cwd: consumer });
+    const test = `
+      import { validateNode } from '${name}/flow';
+      import { accessSync } from 'node:fs';
+      for (const key of ${JSON.stringify(Object.keys(pkg.exports))}) {
+        accessSync(new URL(import.meta.resolve(key.replace(/^\\./, '${name}'))));
+      }
+      const tags = ${JSON.stringify((await readJson('systems/' + id + '/system.json')).components)};
+      for (const component of tags) validateNode({ id: 'item', component });
+    `;
+    execFileSync(process.execPath, ['--input-type=module', '-e', test], { cwd: consumer });
+    console.log('Verified offline install: ' + name + '@' + version);
+  } finally {
+    await rm(consumer, { recursive: true, force: true });
+  }
 }

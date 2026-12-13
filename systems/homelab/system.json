@@ -1,0 +1,18 @@
+{
+  "id": "homelab",
+  "label": "Homelab",
+  "name": "@robinjoon-homelab/design-system",
+  "version": "0.2.0",
+  "components": [
+    "wa-button",
+    "wa-input",
+    "wa-badge",
+    "wa-checkbox",
+    "wa-textarea",
+    "wa-switch",
+    "wa-callout",
+    "wa-card",
+    "hl-stack",
+    "hl-grid"
+  ]
+}

@@ -1,0 +1,3 @@
+.hl-theme wa-button[appearance="plain"][variant="brand"]::part(button) {
+  color: var(--hl-action);
+}

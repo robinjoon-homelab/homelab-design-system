@@ -1,0 +1,10 @@
+.hl-theme {
+  --wa-font-weight-action: 650;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .hl-theme { --wa-transition-fast: 65ms; }
+}
+.hl-theme wa-button::part(button) {
+  letter-spacing: -0.01em;
+  padding-inline: var(--hl-space-16);
+}
