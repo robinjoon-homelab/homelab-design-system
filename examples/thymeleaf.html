@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="ko" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>문서 편집</title>
+  <link rel="stylesheet" href="./homelab.css">
+  <script type="module" src="./index.js"></script>
+</head>
+<body class="hl-theme">
+  <hl-stack direction="row" align="center" gap="12" wrap>
+    <strong th:text="${title}">예시 문서</strong>
+    <wa-button appearance="plain" variant="brand" size="s"
+               th:attr="disabled=${canEdit ? null : 'disabled'}"
+               th:text="${action}">편집 마치기</wa-button>
+  </hl-stack>
+</body>
+</html>

@@ -1,0 +1,95 @@
+/* Keep the theme local to each app or preview surface. */
+.hl-theme {
+  color-scheme: light dark;
+  color: var(--hl-ink);
+  background-color: var(--hl-paper);
+  font-family: var(--hl-font-sans);
+  --wa-font-family-body: var(--hl-font-sans);
+  --wa-font-family-heading: var(--hl-font-sans);
+  --wa-font-family-longform: var(--hl-font-serif);
+  --wa-font-family-code: var(--hl-font-mono);
+  --wa-font-size-s: var(--hl-label-size);
+  --wa-font-size-m: var(--hl-ui-size);
+  --wa-font-size-l: var(--hl-editor-size);
+  --wa-font-weight-action: 600;
+  --wa-color-surface-default: var(--hl-paper);
+  --wa-color-surface-raised: var(--hl-paper);
+  --wa-color-surface-lowered: var(--hl-surface);
+  --wa-color-surface-border: var(--hl-line);
+  --wa-color-text-normal: var(--hl-ink);
+  --wa-color-text-quiet: var(--hl-muted);
+  --wa-color-text-link: var(--hl-action);
+  --wa-color-focus: var(--hl-focus);
+  --wa-border-radius-m: var(--hl-radius-control);
+  --wa-border-radius-l: var(--hl-radius-group);
+  --wa-focus-ring-width: var(--hl-focus-width);
+  --wa-focus-ring-offset: var(--hl-focus-offset);
+  --wa-transition-normal: var(--hl-state-ms);
+  --wa-form-control-border-color: var(--hl-edge);
+  --wa-form-control-placeholder-color: var(--hl-muted);
+  --wa-form-control-background-color: var(--hl-paper);
+  --wa-form-control-border-radius: var(--hl-radius-control);
+  --wa-panel-border-color: var(--hl-line);
+  --wa-panel-border-radius: var(--hl-radius-group);
+  --wa-color-brand-fill-loud: var(--hl-action);
+  --wa-color-brand-on-loud: var(--hl-on-action);
+  --wa-color-brand-on-quiet: var(--hl-action);
+  --wa-color-brand-on-normal: var(--hl-action);
+  --wa-color-brand-fill-normal: var(--hl-wash);
+  --wa-color-brand-fill-quiet: var(--hl-wash);
+  --wa-color-brand-border-normal: var(--hl-action);
+  --wa-color-brand-border-loud: var(--hl-action);
+  --wa-color-neutral-fill-quiet: var(--hl-surface);
+  --wa-color-neutral-fill-normal: var(--hl-surface);
+  --wa-color-neutral-fill-loud: var(--hl-ink);
+  --wa-color-neutral-on-loud: var(--hl-paper);
+  --wa-color-neutral-on-normal: var(--hl-ink);
+  --wa-color-neutral-on-quiet: var(--hl-muted);
+  --wa-color-neutral-border-loud: var(--hl-edge);
+  --wa-color-neutral-border-normal: var(--hl-edge);
+  --wa-color-neutral-border-quiet: var(--hl-line);
+}
+.hl-theme[data-theme="light"] { color-scheme: light; --wa-color-scheme: light; }
+.hl-theme[data-theme="dark"] { color-scheme: dark; --wa-color-scheme: dark; }
+@media (prefers-color-scheme: dark) {
+  .hl-theme:not([data-theme="light"]) { --wa-color-scheme: dark; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hl-theme {
+    --wa-transition-slow: 0ms;
+    --wa-transition-normal: 0ms;
+    --wa-transition-fast: 0ms;
+  }
+}
+
+.hl-theme wa-button { max-width: 100%; }
+.hl-theme wa-button::part(button) {
+  height: auto;
+  min-height: max(var(--wa-form-control-height), var(--hl-touch-min));
+  padding-block: var(--hl-space-4);
+  white-space: normal;
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+}
+.hl-theme wa-button:is([size="xs"], [size="s"])::part(button) {
+  min-height: max(var(--wa-form-control-height), var(--hl-compact-min));
+  padding-inline: var(--hl-space-8);
+}
+.hl-theme wa-button[appearance="plain"][variant="brand"]::part(button) {
+  color: var(--hl-action);
+}
+.hl-theme wa-button:focus-within::part(button) {
+  outline: var(--hl-focus-width) solid var(--hl-focus);
+  outline-offset: var(--hl-focus-offset);
+}
+
+/* A preview's click target and the visible component must fill the same cell. */
+.hl-preview-node {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  min-width: 0;
+}
+.hl-theme .hl-preview-node:focus-visible {
+  outline: var(--hl-focus-width) solid var(--hl-focus);
+  outline-offset: var(--hl-focus-offset);
+}

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Homelab UI · 부품 비교</title>
+  <link rel="icon" href="data:,">
+  <script type="module" src="./main.jsx"></script>
+</head>
+<body class="hl-theme" data-theme="light">
+  <header>
+    <div class="wordmark"><svg aria-hidden="true" viewBox="0 0 36 36" width="36" height="36">
+      <rect width="36" height="36" rx="10" fill="var(--hl-action)"/>
+      <path d="M9 25V14l9-6 9 6v11M14 26V16m8 10V16m-8 5h8" fill="none" stroke="var(--hl-on-action)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
+    </svg> Homelab UI <small id="version"></small></div>
+    <div class="switcher" aria-label="테마" role="group">
+      <button data-color="light" aria-pressed="true">밝게</button>
+      <button data-color="dark" aria-pressed="false">어둡게</button>
+    </div>
+  </header>
+  <main>
+    <div class="eyebrow">COMPONENT LAB &nbsp; / &nbsp; 01</div>
+    <h1>편집 마치기</h1>
+    <p>같은 버튼을 세 곳에서 비교하세요. 상태와 테마를 바꾸면 한 번에 적용됩니다.</p>
+    <div class="controls" id="controls"></div>
+    <div class="compare">
+      <section><h2><span>01</span> 화면 흐름</h2><div class="stage" id="flow"></div><div class="result" id="flow-result" role="status">예시 상태로 전환</div></section>
+      <section><h2><span>02</span> React</h2><div class="stage" id="react"></div><div class="result" id="react-result" role="status">앱 이벤트 확인</div></section>
+      <section><h2><span>03</span> HTML</h2><div class="stage"><wa-button id="html" size="s" appearance="plain" variant="brand">편집 마치기</wa-button></div><div class="result" id="html-result" role="status">브라우저 이벤트 확인</div></section>
+    </div>
+    <div class="details">
+      <section><div class="sub"><h2>문서에 저장할 값</h2><small>JSON</small></div><pre id="json"></pre></section>
+      <section><div class="sub"><h2>화면 흐름 모드</h2><small>Preview</small></div>
+        <div role="group" aria-label="화면 흐름 모드" class="switcher wide">
+          <button data-mode="edit" aria-pressed="false">편집</button>
+          <button data-mode="explain" aria-pressed="false">설명</button>
+          <button data-mode="simulate" aria-pressed="true">시뮬레이션</button>
+        </div>
+        <p id="guide"></p>
+        <div class="rule"></div>
+        <p>테스트 데이터만 사용합니다. 버튼을 눌러도 서버에 저장하지 않습니다.</p>
+      </section>
+    </div>
+    <footer>Homelab Design System <span>Web Components · 01</span></footer>
+  </main>
+</body>
+</html>

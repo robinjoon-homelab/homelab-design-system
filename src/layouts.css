@@ -1,0 +1,25 @@
+hl-stack, hl-grid {
+  min-width: 0;
+  gap: var(--hl-space-12);
+}
+:is(hl-stack, hl-grid) > * { min-width: 0; }
+hl-stack { display: flex; flex-direction: column; }
+hl-stack[direction="row"] { flex-direction: row; }
+hl-stack[wrap] { flex-wrap: wrap; }
+hl-stack[align="center"] { align-items: center; }
+hl-stack[align="start"] { align-items: flex-start; }
+hl-stack[align="end"] { align-items: flex-end; }
+hl-stack[align="stretch"] { align-items: stretch; }
+
+/* Cap the number of columns, then wrap at the available width of the preview. */
+hl-grid {
+  display: grid;
+  --hl-columns: 2;
+  --hl-grid-gap: var(--hl-space-12);
+  gap: var(--hl-grid-gap);
+  --hl-cell: calc((100% + var(--hl-grid-gap)) / var(--hl-columns) - var(--hl-grid-gap));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(14rem, var(--hl-cell))), 1fr));
+}
+hl-grid[columns="1"] { --hl-columns: 1; }
+hl-grid[columns="3"] { --hl-columns: 3; }
+hl-grid[columns="4"] { --hl-columns: 4; }
