@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { buildCatalog, createManifest } from '../scripts/catalog.mjs';
 import { components } from '../src/catalog.js';
-import { createPreview, validateNode } from '../src/flow.js';
+import { createPreview, validateNode, elements } from '../src/flow.js';
 
 const upstream = JSON.parse(await readFile('node_modules/@awesome.me/webawesome/dist/custom-elements.json', 'utf8'));
 const button = {
@@ -31,26 +31,25 @@ test('the common manifest exposes public references separately from editor props
   assert.equal(grid.attributes.find(item => item.name === 'columns').type.text, "'1' | '2' | '3' | '4'");
 });
 
-test('each system emits only its own components, package identity and version', async t => {
+test('themes share the entire API with independent package identities', async t => {
   const root = await mkdtemp(join(process.cwd(), '.catalog-test-'));
   t.after(() => rm(root, { recursive: true, force: true }));
   const systems = [
-    { id: 'homelab', label: '홈랩', name: '@test/home', version: '1.2.3', components: homelabTags },
-    { id: 'buttons', label: '버튼 모음', name: '@test/buttons', version: '2.0.0', components: ['hl-cluster', 'wa-button'] },
+    { id: 'homelab', label: '홈랩', name: '@test/home', version: '1.2.3' },
+    { id: 'buttons', label: '버튼 모음', name: '@test/buttons', version: '2.0.0' },
   ];
   for (const system of systems) {
-    const selected = Object.fromEntries(system.components.map(tag => [tag, components[tag]]));
     const output = join(root, system.id);
-    await buildCatalog(system, output, selected);
+    await buildCatalog(system, output);
     const catalog = JSON.parse(await readFile(join(output, 'catalog.json'), 'utf8'));
     assert.deepEqual(catalog, {
       schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
-      version: system.version, webAwesomeVersion: upstream.package.version, components: selected,
+      version: system.version, webAwesomeVersion: upstream.package.version, themeContract: 1, components, elements,
     });
     const manifest = JSON.parse(await readFile(join(output, 'custom-elements.json'), 'utf8'));
     const [module] = manifest.modules;
-    assert.deepEqual(module.declarations.map(item => item.tagName), system.components);
-    assert.deepEqual(module.exports.map(item => item.name), system.components);
+    assert.deepEqual(module.declarations.map(item => item.tagName), Object.keys(components));
+    assert.deepEqual(module.exports.map(item => item.name), Object.keys(components));
   }
 });
 

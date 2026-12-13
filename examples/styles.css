@@ -52,3 +52,10 @@ footer { padding: 26px 0; }
   header small, footer span { display: none; }
   .switcher button { padding-inline: 9px; }
 }
+
+.section-title { margin: 44px 0 16px; font-size: 24px; }
+#basic-elements { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); }
+#basic-elements section { padding: 16px; }
+#basic-elements h3 { margin: 0 0 16px; font: 500 13px/1.4 var(--hl-font-sans); color: var(--hl-muted); }
+#basic-elements .hl-element { height: auto; min-height: 48px; }
+#basic-elements .hl-element[data-kind="image"] { min-height: 100px; }

@@ -1,11 +1,11 @@
 # 디자인 시스템 관리 저장소
 
-한 저장소에서 여러 디자인 시스템을 만들고 수정한다. 시스템마다 색상·크기·부품·배치·버전과 npm 패키지가 독립적이다. 화면 흐름 문서와 앱은 필요한 패키지만 사용한다. 공통 도구를 실행하는 루트 프로젝트는 배포하지 않는다.
+한 저장소에서 여러 테마를 관리한다. 모든 테마가 같은 [기본 요소 16종](src/elements.js)과 [공통 부품 11종](src/catalog.js)을 사용한다. 문서나 앱에서 테마를 한 번 선택하면 색상·글꼴·크기·모서리 등 표현이 바뀐다. 각 테마의 버전과 npm 패키지는 따로 관리한다.
 
-| 시스템 | npm 패키지 | 초기 구성 |
+| 시스템 | npm 패키지 | 스타일 |
 | --- | --- | --- |
-| [Homelab](systems/homelab/system.json) | `@robinjoon-homelab/design-system` | 청록색, Web Awesome 8종과 세로·가로 배치 및 격자 |
-| [Minimal](systems/minimal/system.json) | `@robinjoon-homelab/design-system-minimal` | 파란색, 버튼·입력·배지·체크박스, 스택·자동 줄바꿈 배치 |
+| [Homelab](systems/homelab/system.json) | `@robinjoon-homelab/design-system` | 청록색과 따뜻한 배경, 6px 버튼 모서리 |
+| [Minimal](systems/minimal/system.json) | `@robinjoon-homelab/design-system-minimal` | 파란색과 차가운 배경, 2px 버튼 모서리 |
 
 ## 실행과 검증
 
@@ -20,7 +20,7 @@ npm run preview
 
 비교 화면에서 [Homelab](http://127.0.0.1:6018/?verify&system=homelab)과 [Minimal](http://127.0.0.1:6018/?verify&system=minimal)을 선택한다. 원하는 부품의 속성을 바꿔 화면 흐름·React·HTML의 결과를 비교한다. 주소에 `verify`가 있으면 브라우저에서 레이아웃·긴 한글·선택·폼 격리 검사도 실행한다.
 
-`npm run storybook`은 [Storybook](http://localhost:6017/)에서 시스템과 색상 모드를 선택할 수 있게 한다. 한 페이지에 여러 버전의 같은 태그가 중복 등록되지 않도록 독립된 미리보기 프레임을 쓴다.
+`npm run storybook`은 [Storybook](http://localhost:6017/)에서 문서 테마와 색상 모드를 선택할 수 있게 한다. 한 페이지에 여러 버전의 같은 태그가 중복 등록되지 않도록 독립된 미리보기 프레임을 쓴다.
 
 ## 시스템 추가와 수정
 
@@ -32,7 +32,7 @@ npm run bundle -- studio-blue
 
 위 명령은 Minimal을 복제해 별도 시스템을 만드는 예시다. 기존 이름을 덮어쓰지 않는다. 시스템 원본은 `systems/<id>/` 아래 세 파일로 관리한다.
 
-- `system.json`은 디렉터리명과 같은 ID, 표시 이름, 고유 패키지명, 세 자리 버전, 선택할 태그를 지정한다.
+- `system.json`은 디렉터리명과 같은 ID, 표시 이름, 고유 패키지명, 세 자리 버전을 지정한다. 테마별로 부품을 골라 넣을 수 없다.
 - `tokens.json`은 밝은색과 어두운색, 글꼴·크기·간격을 관리한다. 파일의 `version`은 토큰 형식의 버전이다.
 - `theme.css`는 해당 시스템만의 부품 모양을 지정한다. [공통 부품 목록](src/catalog.js)과 [작업 지침](AGENTS.md)을 참고한다.
 
@@ -43,7 +43,7 @@ npm run bundle -- studio-blue
 [GitHub Actions](https://github.com/robinjoon-homelab/homelab-design-system/actions/workflows/verify.yml)는 검증된 패키지와 목록을 보관한다. 개별 GitHub Release는 기본 브랜치에서 [발행 워크플로](.github/workflows/release.yml)에 시스템 ID를 입력해 실행한다. 태그는 `<id>/v<version>` 형식이다. 이미 발행한 버전은 덮어쓰지 않는다. npm 레지스트리에는 게시하지 않는다.
 
 ```sh
-npm install ./robinjoon-homelab-design-system-0.2.0.tgz
+npm install ./robinjoon-homelab-design-system-0.3.0.tgz
 ```
 
 ```js
@@ -65,6 +65,24 @@ import '@robinjoon-homelab/design-system/homelab.css';
 ```
 
 테마는 `.hl-theme` 영역에 적용한다. `data-theme`을 생략하면 운영체제 설정을 따른다. `light`와 `dark`로 직접 지정할 수 있다. 토큰만 필요한 경우 `tokens.css`를 별도로 사용한다. 같은 창의 사용자 정의 태그 등록소에는 번들을 한 번만 로드한다. 다른 버전과 동시에 미리보기할 때는 문서별로 격리한 프레임을 쓴다.
+
+## 문서 테마와 기본 요소
+
+이 버전의 카탈로그에는 `themeContract: 1`, `components`와 `elements`가 있다. 빌드 검증은 테마 간 부품 정의와 허용 입력, 브라우저 JS 및 미리보기 JS가 모두 같은지 확인한다. 같은 릴리스 묶음에서 테마를 전환할 때는 스타일시트만 바꾼다. 서로 다른 구현 버전을 섞을 때는 문서별로 격리한다.
+
+```js
+import { elements, createElementPreview } from '@robinjoon-homelab/design-system/flow';
+
+const preview = createElementPreview('notice', {
+  value: '저장하지 못했습니다.',
+  look: 'error'
+});
+document.querySelector('.hl-theme').append(preview);
+```
+
+기본 요소는 제목, 텍스트, 입력칸, 선택, 여러 줄 입력, 버튼, 링크, 목록, 선택 항목, 알림, 값 표시, 상단 바, 위치 표시, 본문 블록, 사각형과 이미지 자리다. 각 입력과 예시는 `elements[kind].props`와 `elements[kind].example`에서 찾는다. 목록은 반복 항목을 받고 날짜는 `dateLayout: 'dated'`에서 표시한다. 이미지는 앱에서 제공한 자산 ID 해석기를 사용한다.
+
+기존 Agent Docs 문서는 저장한 부품 원본과 레이어를 사용한다. 이 미리보기 함수로 사용자 정의 부품을 통째로 치환하지 않는다. 문서를 그대로 열면 원본 스타일을 유지하고, 문서 전체 테마를 고르면 기본 요소의 색상과 반경, 공통 토큰, 공통 부품의 스타일을 적용한다.
 
 ## 화면 흐름 연결
 

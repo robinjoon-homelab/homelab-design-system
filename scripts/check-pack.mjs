@@ -4,6 +4,7 @@ import { createHash } from 'node:crypto';
 import { mkdtemp, readFile, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
+import { components } from '../src/catalog.js';
 import { readJson } from './systems.mjs';
 import './package.mjs';
 
@@ -31,7 +32,7 @@ for (const { id, version, name, path, sha256 } of registry.systems) {
       for (const key of ${JSON.stringify(Object.keys(pkg.exports))}) {
         accessSync(new URL(import.meta.resolve(key.replace(/^\\./, '${name}'))));
       }
-      const tags = ${JSON.stringify((await readJson('systems/' + id + '/system.json')).components)};
+      const tags = ${JSON.stringify(Object.keys(components))};
       for (const component of tags) validateNode({ id: 'item', component });
     `;
     execFileSync(process.execPath, ['--input-type=module', '-e', test], { cwd: consumer });

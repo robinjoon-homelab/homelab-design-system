@@ -36,44 +36,32 @@ for (const [variant, role] of Object.entries({ success: 'ok', warning: 'warn', d
   }
 }
 
-async function stylesheet(system, selected, dir, dist) {
+async function stylesheet(system, dir, dist) {
   const layouts = [];
   for (const key of ['stack', 'grid', 'cluster']) {
     const tag = 'hl-' + key;
-    if (!selected[tag]) continue;
     layouts.push(await read('src/' + key + '.css'));
     const gap = key === 'grid' ? '--hl-grid-gap' : 'gap';
-    for (const { value } of selected[tag].props.gap.options) {
+    for (const { value } of components[tag].props.gap.options) {
       layouts.push(tag + '[gap="' + value + '"] { ' + gap + ': var(--hl-space-' + value + '); }');
     }
   }
   const css = [
     (await read(join(dist, 'tokens.css'))).replace(/^:root,\s*/, ''),
-    '.hl-theme {', ...variables, '}', await read('src/theme.css'), ...layouts,
+    '.hl-theme {', ...variables, '}', await read('src/theme.css'), await read('src/elements.css'), ...layouts,
     await read(join(dir, 'theme.css')), '',
   ].join('\n');
   if (/@import|url\s*\(|:root\b/i.test(css)) throw Error('Unexpected global or external style: ' + system.id);
   await writeFile(join(dist, system.id + '.css'), css);
 }
 
-async function bundle(selected, dist) {
+async function bundle(dist) {
   const options = { target: 'es2022', platform: 'browser', format: 'esm', bundle: true, minify: true, legalComments: 'inline' };
   const { metafile } = await build({
     ...options, metafile: true, outfile: join(dist, 'index.js'),
-    stdin: { contents: registration(Object.keys(selected)), resolveDir: process.cwd() },
+    stdin: { contents: registration(Object.keys(components)), resolveDir: process.cwd() },
   });
-  // The document renderer must reject even valid components from a different system.
-  await build({
-    ...options, entryPoints: ['src/flow.js'], outfile: join(dist, 'flow.js'),
-    plugins: [{
-      name: 'selected-catalog',
-      setup(builder) {
-        builder.onLoad({ filter: /[\\/]src[\\/]catalog\.js$/ }, () => ({
-          contents: 'export const components = ' + JSON.stringify(selected),
-        }));
-      },
-    }],
-  });
+  await build({ ...options, entryPoints: ['src/flow.js'], outfile: join(dist, 'flow.js') });
   return metafile;
 }
 
@@ -98,11 +86,10 @@ for (const system of await getSystems(process.argv[2])) {
   const { id, name, label, version } = system;
   const dir = join('systems', id);
   const dist = join(dir, 'dist');
-  const selected = Object.fromEntries(system.components.map(key => [key, components[key]]));
   await mkdir(dist, { recursive: true });
-  await Promise.all([buildTokens(dir, dist), buildCatalog(system, dist, selected)]);
-  await stylesheet(system, selected, dir, dist);
-  const meta = await bundle(selected, dist);
+  await Promise.all([buildTokens(dir, dist), buildCatalog(system, dist)]);
+  await stylesheet(system, dir, dist);
+  const meta = await bundle(dist);
   await writeFile(join(dist, 'THIRD_PARTY_NOTICES.md'), await noticesFor(meta));
   const sha256 = {};
   for (const file of ['index.js', id + '.css', 'flow.js', 'tokens.json', 'tokens.css',
@@ -110,5 +97,5 @@ for (const system of await getSystems(process.argv[2])) {
     sha256[file] = createHash('sha256').update(await readFile(join(dist, file))).digest('hex');
   }
   await writeJson(join(dist, 'release.json'), { systemId: id, name, label, version, sha256 });
-  console.log(name + '@' + version + ' · ' + system.components.length + ' components');
+  console.log(name + '@' + version + ' · ' + Object.keys(components).length + ' components');
 }

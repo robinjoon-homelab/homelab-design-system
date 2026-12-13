@@ -13,8 +13,8 @@
     <div class="wordmark"><svg aria-hidden="true" viewBox="0 0 36 36" width="36" height="36">
       <rect width="36" height="36" rx="10" fill="var(--hl-action)"/>
       <path d="M9 25V14l9-6 9 6v11M14 26V16m8 10V16m-8 5h8" fill="none" stroke="var(--hl-on-action)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
-    </svg> <label>시스템<select id="system"></select></label><small id="version"></small></div>
-    <div class="switcher" aria-label="테마" role="group">
+    </svg> <label>문서 전체 테마<select id="system"></select></label><small id="version"></small></div>
+    <div class="switcher" aria-label="색상 모드" role="group">
       <button data-color="light" aria-pressed="true">밝게</button>
       <button data-color="dark" aria-pressed="false">어둡게</button>
     </div>
@@ -22,7 +22,7 @@
   <main>
     <div class="eyebrow">COMPONENT LAB &nbsp; / &nbsp; <span id="count"></span></div>
     <div class="heading"><h1 id="title">편집 마치기</h1><label>부품<select id="component"></select></label></div>
-    <p>같은 부품을 세 곳에서 비교하세요. 상태와 테마를 바꾸면 한 번에 적용됩니다.</p>
+    <p>상단에서 테마를 바꿔 보세요. 아래 모든 요소의 내용과 상태는 그대로 유지됩니다.</p>
     <div class="controls" id="controls"></div>
     <div class="compare">
       <section><h2><span>01</span> 화면 흐름</h2><div class="stage" id="flow"></div><div class="result" id="flow-result" role="status">예시 상태로 전환</div></section>
@@ -42,6 +42,8 @@
         <p>테스트 데이터만 사용합니다. 부품을 눌러도 서버에 저장하지 않습니다.</p>
       </section>
     </div>
+    <h2 class="section-title">기본 요소 16종</h2>
+    <div id="basic-elements"></div>
     <footer><span id="package"></span> Web Components</footer>
   </main>
 </body>

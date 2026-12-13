@@ -9,9 +9,10 @@ import { components } from '../src/catalog.js';
 import { getSystems, readJson, scaffold, validateSystem, writeJson } from '../scripts/systems.mjs';
 
 for (const system of await getSystems()) {
-  const { id, version, name, components: tags } = system;
+  const { id, version, name } = system;
+  const tags = Object.keys(components);
   const dir = 'systems/' + id + '/dist/';
-  test(id + ' publishes only the selected components in metadata and the renderer', async () => {
+  test(id + ' publishes the entire shared contract in metadata and the renderer', async () => {
     const release = await readJson(dir + 'release.json');
     const catalog = await readJson(dir + 'catalog.json');
     const manifest = await readJson(dir + 'custom-elements.json');
@@ -34,7 +35,7 @@ for (const system of await getSystems()) {
     }
   });
 
-  test(id + ' theme is self-contained and only includes selected layouts', async () => {
+  test(id + ' theme is self-contained and contains every common layout', async () => {
     const css = await readFile(dir + id + '.css', 'utf8');
     assert.doesNotMatch(css, /@import|url\s*\(|:root\b/);
     const properties = new Set();
@@ -57,6 +58,7 @@ test('scaffold creates an independent copy, rejects collisions and never overwri
   const source = await readFile(join(template, 'tokens.json'), 'utf8');
   const copy = await scaffold('sample', 'homelab', dir);
   assert.equal(copy.version, '0.1.0');
+  assert.equal(Object.hasOwn(copy, 'components'), false);
   await writeFile(join(dir, 'sample/tokens.json'), '{}');
   assert.equal(await readFile(join(template, 'tokens.json'), 'utf8'), source);
   await assert.rejects(scaffold('sample', 'homelab', dir), /already exists/);
@@ -68,8 +70,23 @@ test('scaffold creates an independent copy, rejects collisions and never overwri
   await assert.rejects(getSystems(undefined, dir), /component list/);
   await writeJson(join(dir, 'sample/system.json'), { ...copy, name: base.name });
   await assert.rejects(getSystems(undefined, dir), /Duplicate/);
-  for (const change of [{ components: ['unknown'] }, { version: '00.1.0' }, { id: 'other' },
+  for (const change of [{ components: Object.keys(components) }, { components: ['unknown'] }, { version: '00.1.0' }, { id: 'other' },
     { components: [] }, { components: ['wa-badge', 'wa-badge'] }, { name: '../x' }]) {
     assert.throws(() => validateSystem({ ...copy, ...change }, 'sample'));
   }
+});
+
+test('all document themes share identical UI code, element definitions and choices', async () => {
+  const systems = await getSystems();
+  const common = async id => {
+    const path = 'systems/' + id + '/dist/';
+    const { themeContract, components, elements } = await readJson(path + 'catalog.json');
+    const { sha256 } = await readJson(path + 'release.json');
+    assert.equal(themeContract, 1);
+    assert.equal(Object.keys(elements).length, 16);
+    assert.equal(Object.keys(components).length, 11);
+    return { components, elements, tags: sha256['index.js'], preview: sha256['flow.js'] };
+  };
+  const expected = await common(systems[0].id);
+  for (const system of systems.slice(1)) assert.deepEqual(await common(system.id), expected);
 });

@@ -1,4 +1,5 @@
 import { components } from './catalog.js';
+export { elements, createElementPreview } from './elements.js';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;

@@ -1,6 +1,5 @@
 import { cp, mkdir, readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { components } from '../src/catalog.js';
 
 const idPattern = /^(?!tokens$)[a-z][a-z0-9]*(?:-[a-z0-9]+)*$/;
 const versionPattern = /^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/;
@@ -16,10 +15,8 @@ export function validateSystem(value, id) {
   if (typeof value.name !== 'string' || !/^@[a-z0-9-]+\/[a-z][a-z0-9-]*$/.test(value.name)) {
     throw Error('Invalid package name: ' + id);
   }
-  const tags = value.components;
-  if (!Array.isArray(tags) || !tags.length || new Set(tags).size !== tags.length ||
-    tags.some(tag => typeof tag !== 'string' || !Object.hasOwn(components, tag))) {
-    throw Error('Unknown, empty or duplicate component list: ' + id);
+  if (Object.hasOwn(value, 'components') || Object.hasOwn(value, 'elements')) {
+    throw Error('Cannot override the common component list in a theme: ' + id);
   }
   return value;
 }

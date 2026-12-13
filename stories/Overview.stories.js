@@ -1,4 +1,5 @@
 import { html } from 'lit';
+import { createElementPreview, elements } from '../src/elements.js';
 import { catalogs } from './systems.js';
 
 const palettes = import.meta.glob('../systems/*/dist/tokens.json', { eager: true, import: 'default' });
@@ -46,4 +47,17 @@ export const Palette = {
           <strong>${label}</strong><code>--hl-${id}</code><small>${light} / ${dark}</small>
         </article>`)}
     </div>`,
+};
+
+export const Elements = {
+  name: '기본 요소 16종',
+  render: () => html`
+    <hl-grid columns="3" gap="16">
+      ${Object.entries(elements).map(([kind, spec]) => html`
+        <article style="padding:16px;border:1px solid var(--hl-line);border-radius:var(--hl-radius-group)">
+          <p style="margin:0 0 12px;color:var(--hl-muted)">${spec.label}</p>
+          <div style="min-height:60px">${createElementPreview(kind, spec.example)}</div>
+        </article>
+      `)}
+    </hl-grid>`,
 };

@@ -4,9 +4,9 @@
 
 ## 변경할 위치
 
-- 시스템별 원본은 `systems/<id>/system.json`, `tokens.json`, `theme.css` 세 파일이다. 표시 이름과 npm 패키지명, 버전, 선택한 부품을 같은 시스템 안에서 관리한다. 새 시스템은 `npm run system -- create <id> <원본-id>`로 만든다. 생성한 뒤 원본과 별도로 수정한다.
+- 시스템별 원본은 `systems/<id>/system.json`, `tokens.json`, `theme.css` 세 파일이다. 테마별로 표시 이름과 npm 패키지명, 버전과 스타일만 관리한다. 모든 테마가 16종 기본 요소와 11종 공통 부품을 공유한다. 새 시스템은 `npm run system -- create <id> <원본-id>`로 만든다. 생성한 뒤 원본과 별도로 수정한다.
 - 색상은 두 테마의 대비가 본문 4.5∶1, 포커스와 경계 3∶1을 충족해야 한다. 공통 스타일은 `src/theme.css`, 시스템별 덮어쓰기는 해당 폴더의 `theme.css`에 둔다. 다른 시스템의 폴더를 참조하지 않는다.
-- 새 부품을 추가할 때는 `src/catalog.js`의 안전한 속성 명세와 `src/index.js`의 등록 방식을 함께 확인한다. 레이아웃은 `src/`의 배치 CSS와 `scripts/catalog.mjs`도 갱신한다. 적용할 시스템의 부품 목록에 명시한 경우에만 공개한다.
+- 새 부품을 추가할 때는 `src/catalog.js`의 안전한 속성 명세와 `src/index.js`의 등록 방식을 함께 확인한다. 레이아웃은 `src/`의 배치 CSS와 `scripts/catalog.mjs`도 갱신한다. [기본 요소](src/elements.js)의 입력·상태와 [기본 스타일](src/elements.css)을 함께 확인한다. 테마별 부품 목록을 만들지 않는다.
 - `src/flow.js`는 요소 ID와 허용한 속성만 다룬다. 편집·설명·시뮬레이션을 분리하고 실제 업무 요청이나 폼 전송을 하지 않는다. 사용자 문서에서 임의 HTML·스크립트·URL·CSS를 실행하지 않는다.
 - 생성된 `dist/`, `artifacts/`, `storybook-static/`는 커밋하지 않는다. 이전 버전으로 이미 배포된 파일은 교체하지 않는다.
 

@@ -39,7 +39,7 @@ async function compare(container, tag, createPreview) {
   check(messages.join() === 'save', tag + ' nested selection');
 }
 
-export async function verify({ createPreview, catalog, system }) {
+export async function verify({ createPreview, catalog, system, applyTheme }) {
   const report = document.createElement('output');
   document.querySelector('main').prepend(report);
   report.id = 'verification';
@@ -51,7 +51,20 @@ export async function verify({ createPreview, catalog, system }) {
   try {
     const tags = Object.keys(catalog.components);
     check(catalog.systemId === system.id && catalog.version === system.version, 'wrong release');
-    check(tags.length === system.components.length && system.components.every(tag => tags.includes(tag)), 'wrong components');
+    check(tags.length === 11 && catalog.themeContract === 1, 'wrong components');
+    const picker = document.getElementById('system');
+    const basic = [...document.querySelectorAll('#basic-elements .hl-element')];
+    const text = basic.map(el => el.textContent);
+    const flow = document.querySelector('#flow [data-node-id]');
+    check(basic.length === 16, 'missing basic element');
+    for (const option of picker.options) {
+      picker.value = option.value;
+      applyTheme();
+      check(document.querySelector('#flow [data-node-id]') === flow, 'component was remounted');
+      check(basic.every((el, i) => el.isConnected && el.textContent === text[i]), 'basic content changed');
+    }
+    picker.value = system.id;
+    applyTheme();
     for (const name of tags) {
       check(customElements.get(name), name + ' registration');
     }
@@ -70,7 +83,7 @@ export async function verify({ createPreview, catalog, system }) {
       check(!input.form && surface.elements.length === 0, 'preview form isolation');
     }
     check(document.documentElement.scrollWidth <= innerWidth, 'page overflow');
-    report.textContent = `PASS · ${tags.length}개 부품 등록, 테마별 레이아웃, 긴 문구, 선택과 폼 격리 · ${system.label}`;
+    report.textContent = `PASS · 16개 기본 요소, ${tags.length}개 공통 부품, 테마별 레이아웃, 긴 문구, 선택과 폼 격리 · ${system.label}`;
   } catch (error) {
     report.textContent = 'FAIL · ' + error.message;
     throw error;

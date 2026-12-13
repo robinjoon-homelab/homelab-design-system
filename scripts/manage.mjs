@@ -1,8 +1,10 @@
+import { components } from '../src/catalog.js';
+import { elements } from '../src/elements.js';
 import { getSystems, scaffold } from './systems.mjs';
 
 const [action = 'list', id, from = 'homelab', ...extra] = process.argv.slice(2);
 if (action === 'list' && !id) {
-  for (const s of await getSystems()) console.log([s.id, s.label, s.name + '@' + s.version, s.components.length].join('\t'));
+  for (const s of await getSystems()) console.log([s.id, s.label, s.name + '@' + s.version, Object.keys(components).length, Object.keys(elements).length].join('\t'));
 } else if (action === 'create' && id && !extra.length) {
   const created = await scaffold(id, from);
   console.log('Created systems/' + created.id + ' from ' + from);

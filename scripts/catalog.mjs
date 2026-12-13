@@ -2,6 +2,8 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { components } from '../src/catalog.js';
 
+import { elements } from '../src/elements.js';
+
 const layouts = { 'hl-stack': 'HlStack', 'hl-grid': 'HlGrid', 'hl-cluster': 'HlCluster' };
 
 function layoutDeclaration(tagName, spec) {
@@ -61,15 +63,15 @@ export function createManifest(upstream, selected = components) {
   return { schemaVersion: '1.0.0', modules: [{ kind: 'javascript-module', path, declarations, exports }] };
 }
 
-export async function buildCatalog(system, distDir, selected) {
+export async function buildCatalog(system, distDir) {
   const pkg = JSON.parse(await readFile('package.json', 'utf8'));
   const upstream = JSON.parse(await readFile('node_modules/@awesome.me/webawesome/dist/custom-elements.json', 'utf8'));
   const webAwesomeVersion = pkg.devDependencies['@awesome.me/webawesome'];
   if (upstream.package.version !== webAwesomeVersion) throw new Error('Web Awesome version mismatch');
-  const manifest = createManifest(upstream, selected);
+  const manifest = createManifest(upstream);
   const catalog = {
     schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
-    version: system.version, webAwesomeVersion, components: selected,
+    version: system.version, webAwesomeVersion, themeContract: 1, components, elements,
   };
   await mkdir(distDir, { recursive: true });
   await writeFile(join(distDir, 'custom-elements.json'), JSON.stringify(manifest, null, 2) + '\n');

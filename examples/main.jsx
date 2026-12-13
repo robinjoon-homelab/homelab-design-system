@@ -3,36 +3,47 @@ import { createRoot } from 'react-dom/client';
 import './styles.css';
 
 const systems = Object.values(import.meta.glob('../systems/*/system.json', { eager: true, import: 'default' }));
-const entries = import.meta.glob([
-  '../systems/*/dist/index.js', '../systems/*/dist/flow.js',
-  '../systems/*/dist/*.css', '../systems/*/dist/catalog.json',
-]);
+const styles = import.meta.glob('../systems/*/dist/*.css', { query: '?inline', import: 'default', eager: true });
+const catalogs = import.meta.glob('../systems/*/dist/catalog.json', { import: 'default', eager: true });
 const el = id => document.getElementById(id);
 const url = new URL(location.href);
 const system = systems.find(item => item.id === (url.searchParams.get('system') || 'homelab')) ?? systems[0];
-const load = file => entries[`../systems/${system.id}/dist/${file}`]();
-const [{ createPreview }, { default: catalog }] = await Promise.all([
-  load('flow.js'), load('catalog.json'), load('index.js'), load(system.id + '.css'),
-]);
-const { components } = catalog;
+const catalog = catalogs[`../systems/${system.id}/dist/catalog.json`];
+const { components, elements } = catalog;
+// The build verifies that these modules are identical for every theme.
+const bundles = import.meta.glob(['../systems/*/dist/index.js', '../systems/*/dist/flow.js']);
+const load = file => bundles[`../systems/${system.id}/dist/${file}`]();
+const [{ createPreview, createElementPreview }] = await Promise.all([load('flow.js'), load('index.js')]);
+const themeStyle = document.createElement('style');
+document.head.append(themeStyle);
+
+function applyTheme() {
+  const id = el('system').value;
+  const item = catalogs[`../systems/${id}/dist/catalog.json`];
+  themeStyle.textContent = styles[`../systems/${id}/dist/${id}.css`];
+  el('version').textContent = 'v' + item.version;
+  el('package').textContent = item.name;
+  el('count').textContent = Object.keys(elements).length + '개 기본 요소 · ' + Object.keys(components).length + '개 공통 부품';
+  document.title = item.label + ' · 공통 요소';
+  url.searchParams.set('system', id);
+  history.replaceState(null, '', url);
+}
+
 for (const { id, label } of systems) el('system').add(new Option(label, id));
 el('system').value = system.id;
-el('system').onchange = () => {
-  // Each release needs a new custom element registry, even for tags with the same name.
-  url.searchParams.set('system', el('system').value);
-  url.searchParams.set('component', el('component').value);
-  url.searchParams.set('theme', document.body.dataset.theme);
-  location.assign(url);
-};
+el('system').onchange = applyTheme;
+applyTheme();
 for (const [tag, spec] of Object.entries(components)) el('component').add(new Option(spec.label, tag));
 const initial = url.searchParams.get('component');
-el('component').value = Object.hasOwn(components, initial) ? initial :
-  (components['wa-button'] ? 'wa-button' : Object.keys(components)[0]);
-el('version').textContent = 'v' + catalog.version;
-el('package').textContent = catalog.name;
-el('count').textContent = Object.keys(components).length + '개 부품';
-document.title = system.label + ' · 부품 비교';
+el('component').value = Object.hasOwn(components, initial) ? initial : 'wa-button';
 
+for (const [kind, spec] of Object.entries(elements)) {
+  const item = document.createElement('section');
+  const name = document.createElement('h3');
+  name.textContent = spec.label;
+  item.append(name, createElementPreview(kind, spec.example));
+  el('basic-elements').append(item);
+}
 const root = createRoot(el('react'));
 const report = (target, value) => { el(target + '-result').textContent = value; };
 const messages = {
@@ -151,5 +162,5 @@ editComponent();
 
 if (url.searchParams.has('verify')) {
   const { verify } = await import('../tests/browser.js');
-  await verify({ createPreview, catalog, system });
+  await verify({ createPreview, catalog, system, applyTheme });
 }
