@@ -32,6 +32,42 @@
   font-size: var(--hl-label-size);
   line-height: var(--hl-label-leading);
 }
+.hl-theme .hl-element[data-kind="text"] {
+  &[data-role="hl-brand"] {
+    color: var(--hl-action);
+    font: var(--hl-section-weight) var(--hl-editor-size)/var(--hl-editor-leading) var(--hl-font-sans);
+  }
+  &[data-role="hl-title"] {
+    color: var(--hl-ink);
+    font: var(--hl-heading-weight) var(--hl-heading-size)/var(--hl-heading-leading) var(--hl-font-sans);
+    word-break: var(--hl-title-break);
+  }
+  &[data-role="hl-mid"] {
+    color: var(--hl-ink);
+    font: var(--hl-section-weight) var(--hl-section-size)/var(--hl-section-leading) var(--hl-font-sans);
+    word-break: var(--hl-title-break);
+  }
+  &[data-role="hl-body"] {
+    color: var(--hl-ink);
+    font: var(--hl-editor-weight) var(--hl-editor-size)/var(--hl-editor-leading) var(--hl-font-sans);
+  }
+  &[data-role="hl-sub"] {
+    font-size: var(--hl-ui-size);
+    line-height: var(--hl-ui-leading);
+  }
+  &[data-role="hl-label"] {
+    color: var(--hl-ink);
+    font-weight: var(--hl-ui-weight);
+  }
+  &:is([data-role="hl-mono"], [data-role="hl-id"]) {
+    font: var(--hl-mono-weight) var(--hl-mono-size)/var(--hl-mono-leading) var(--hl-font-mono);
+  }
+  &[data-role="hl-mono"] { color: var(--hl-ink); }
+  &[data-role="hl-pending"] { color: var(--hl-action); }
+  &[data-role="hl-good"] { color: var(--hl-ok); }
+  &[data-role="hl-retry"] { color: var(--hl-warn); }
+  &[data-role="hl-fail"] { color: var(--hl-danger); }
+}
 .hl-theme .hl-element[data-kind="block"] {
   padding-block: var(--hl-space-4);
   line-height: var(--hl-editor-leading);

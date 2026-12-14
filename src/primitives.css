@@ -1,0 +1,114 @@
+.hl-theme :is(.hl-primitive, .hl-element, .hl-preview-node) {
+  /* A nested layer must not inherit its parent's dimensions. */
+  --hl-primitive-width: auto;
+  --hl-primitive-height: auto;
+}
+.hl-theme .hl-primitive {
+  box-sizing: border-box;
+  min-width: 0;
+  min-height: 0;
+  flex: none;
+}
+.hl-theme .hl-primitive[data-kind="text"] {
+  color: var(--hl-ink);
+  font: var(--hl-ui-weight) var(--hl-ui-size)/var(--hl-ui-leading) var(--hl-font-sans);
+  white-space: pre-wrap;
+  word-break: var(--hl-prose-break);
+  line-break: var(--hl-prose-line-break);
+  overflow-wrap: var(--hl-overflow-wrap);
+}
+.hl-theme .hl-primitive:is([data-kind="box"], [data-kind="image"]) {
+  background: var(--hl-surface);
+  border-radius: var(--hl-radius-group);
+}
+.hl-theme .hl-primitive[data-kind="image"] {
+  display: grid;
+  place-items: center;
+  color: var(--hl-muted);
+  width: var(--hl-space-64);
+  height: var(--hl-space-64);
+}
+.hl-theme .hl-primitive[data-kind="icon"] {
+  width: var(--hl-space-24);
+  height: var(--hl-space-24);
+}
+.hl-theme .hl-primitive[data-kind="image"] > img,
+.hl-theme .hl-primitive > svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+.hl-theme .hl-primitive[data-kind="image"] > img {
+  border-radius: inherit;
+  object-fit: contain;
+}
+.hl-theme .hl-primitive[data-kind="image"] > svg {
+  width: min(100%, var(--hl-space-24));
+  height: min(100%, var(--hl-space-24));
+}
+.hl-theme .hl-primitive:is([data-kind="icon"], [data-kind="image"]) > svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.hl-theme .hl-primitive:is([data-kind="icon"], [data-kind="vector"], [data-kind="boolean"],
+    [data-kind="mask"], [data-kind="instance"]) {
+  color: var(--hl-ink);
+  fill: currentColor;
+}
+.hl-theme .hl-primitive[data-kind="mask"] { overflow: clip; }
+.hl-theme .hl-primitive[data-kind="group"] {
+  display: flex;
+  flex-direction: column;
+  align-items: start;
+  gap: var(--hl-space-12);
+}
+.hl-theme .hl-primitive[data-layout="row"] { flex-direction: row; }
+
+/* Empty layers use the standard silhouette. A host-supplied SVG owns its own geometry. */
+.hl-theme .hl-primitive[data-kind="shape"] {
+  color: var(--hl-action);
+  fill: currentColor;
+  width: var(--hl-space-48);
+  height: var(--hl-space-48);
+}
+.hl-theme .hl-primitive[data-shape]:empty { background: currentColor; }
+.hl-theme .hl-primitive[data-shape="rect"]:empty { border-radius: var(--hl-radius-control); }
+.hl-theme .hl-primitive[data-shape="ellipse"]:empty { border-radius: 50%; }
+.hl-theme .hl-primitive[data-shape="arc"]:empty {
+  background: conic-gradient(currentColor 135deg, transparent 135deg 225deg, currentColor 225deg);
+  mask-image: radial-gradient(ellipse closest-side, transparent 81%, black 84% 97%, transparent 100%);
+}
+.hl-theme .hl-primitive[data-shape="line"]:empty {
+  background: linear-gradient(currentColor, currentColor) center / 100% calc(var(--hl-space-4) / 2) no-repeat;
+}
+.hl-theme .hl-primitive[data-shape="polygon"]:empty {
+  clip-path: polygon(25% 0, 75% 0, 100% 50%, 75% 100%, 25% 100%, 0 50%);
+}
+.hl-theme .hl-primitive[data-shape="star"]:empty {
+  clip-path: polygon(50% 0, 62% 36%, 100% 36%, 69% 60%, 81% 98%, 50% 75%, 19% 98%, 31% 60%, 0 36%, 38% 36%);
+}
+
+.hl-theme :is(.hl-primitive, .hl-element, .hl-preview-node) {
+  &:is([data-width], [data-height]) { flex: none; }
+  /* Standalone SVG icons have no intrinsic size. Use the icon token on each hug axis. */
+  &[data-width="hug"]:not([data-shape]:empty, [data-kind="icon"]) { width: fit-content; }
+  &[data-height="hug"]:not([data-shape]:empty, [data-kind="icon"]) { height: fit-content; }
+  &[data-width="fill"] { width: 100%; }
+  &[data-height="fill"] { height: 100%; }
+  &:is([data-width="fixed"], [data-width="percent"]) { width: var(--hl-primitive-width); }
+  &:is([data-height="fixed"], [data-height="percent"]) { height: var(--hl-primitive-height); }
+  &[data-height]:not([data-height="hug"]) { min-height: 0; }
+}
+
+/* On the main axis, fill shares only the space left after gaps and fixed siblings. */
+.hl-theme :is(.hl-primitive[data-layout="row"], hl-stack[direction="row"], hl-cluster)
+    > :is(.hl-primitive, .hl-element, .hl-preview-node)[data-width="fill"],
+.hl-theme :is(.hl-primitive[data-layout="column"], hl-stack:not([direction="row"]))
+    > :is(.hl-primitive, .hl-element, .hl-preview-node)[data-height="fill"] {
+  flex: 1 1 0%;
+}

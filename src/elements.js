@@ -4,6 +4,21 @@ const choice = (label, choices) => ({
   options: Object.entries(choices).map(([value, label]) => ({ value, label })),
 });
 const control = { look: choice('모양', { normal: '기본', inactive: '비활성' }) };
+const textRole = choice('글자 역할', {
+  normal: '기본',
+  'hl-brand': '상단 · 제품명',
+  'hl-title': '화면 · 큰 제목',
+  'hl-mid': '구역 제목',
+  'hl-body': '본문 · 값',
+  'hl-sub': '보조 정보',
+  'hl-label': '필드와 열 제목',
+  'hl-mono': '시각 · 요청 ID',
+  'hl-id': '코드 · 보조 값',
+  'hl-pending': '출력 대기',
+  'hl-good': '저장 완료와 활성',
+  'hl-retry': '재시도 중',
+  'hl-fail': '처리 실패',
+});
 
 function element(label, value, props = {}, example = {}) {
   return {
@@ -15,7 +30,9 @@ function element(label, value, props = {}, example = {}) {
 
 export const elements = {
   title: element('제목', '오늘의 기록', { look: choice('모양', { large: '크게', small: '작게' }) }),
-  text: element('텍스트', '오늘 남기고 싶은 내용을 입력하세요.'),
+  text: element('텍스트', '오늘 남기고 싶은 내용을 입력하세요.', {
+    role: { ...textRole, optional: true },
+  }),
   field: element('입력칸', '회의록', control, { label: '문서 이름' }),
   select: element('선택', '개인 기록', control, { label: '저장할 공간' }),
   area: element('여러 줄 입력', '오늘 한 일과\n내일 할 일을 적습니다.', control, { label: '내용' }),
@@ -58,33 +75,38 @@ function checkInputs(kind, inputs) {
   }
 }
 
-const paths = {
+export const iconPaths = {
   menu: 'M2 4h12M2 8h12M2 12h12',
   search: 'M11.5 7a4.5 4.5 0 1 0-9 0 4.5 4.5 0 1 0 9 0M10.5 10.5 14 14',
   down: 'M4 6l4 4 4-4',
   image: 'M1.5 2.5h13v11h-13zM2 12l4-4 3 3 2-2 3 3M10.5 6a1 1 0 1 0-2 0 1 1 0 1 0 2 0',
 };
 
-function icon(doc, name) {
+export function icon(doc, name) {
   const ns = 'http://www.w3.org/2000/svg';
   const svg = doc.createElementNS(ns, 'svg');
   const path = doc.createElementNS(ns, 'path');
   svg.setAttribute('viewBox', '0 0 16 16');
   svg.setAttribute('aria-hidden', 'true');
-  path.setAttribute('d', paths[name]);
+  path.setAttribute('d', iconPaths[name]);
   svg.append(path);
   return svg;
 }
 
 const uuid = /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
+export const isAssetId = id => typeof id === 'string' && uuid.test(id);
 
 function picture(root, inputs, slots, renderAsset, marker) {
   // An explicitly cleared picture must not revive the original asset marker.
   const slot = slots?.picture?.[0];
   const id = Object.hasOwn(slots ?? {}, 'picture') ? slot?.asset : marker;
-  if ((slot && slot.kind !== 'image') || typeof id !== 'string' || !uuid.test(id)) return false;
-  root.dataset.assetId = id;
+  if ((slot && slot.kind !== 'image') || !isAssetId(id)) return false;
   const alt = typeof slot?.alt === 'string' ? slot.alt : inputs.label ?? elements.image.label;
+  return appendAsset(root, id, alt, renderAsset);
+}
+
+export function appendAsset(root, id, alt, renderAsset) {
+  root.dataset.assetId = id;
   const img = renderAsset?.(id, alt);
   if (!img) return false;
   if (img.localName !== 'img') throw new TypeError('이미지 공급자는 img 요소를 반환해야 합니다.');
@@ -104,6 +126,8 @@ export function createElementPreview(kind, inputs = {}, { document: doc = global
   root.inert = true;
   root.dataset.kind = kind;
   if (look) root.dataset.look = look;
+  // wire:text uses role for typography only. Keep the accessibility tree unchanged.
+  if (kind === 'text') root.dataset.role = Object.hasOwn(inputs, 'role') ? inputs.role : props.role.initial;
 
   function span(content) {
     const child = doc.createElement('span');

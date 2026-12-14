@@ -13,7 +13,7 @@
     <div class="wordmark"><svg aria-hidden="true" viewBox="0 0 36 36" width="36" height="36">
       <rect width="36" height="36" rx="10" fill="var(--hl-action)"/>
       <path d="M9 25V14l9-6 9 6v11M14 26V16m8 10V16m-8 5h8" fill="none" stroke="var(--hl-on-action)" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4"/>
-    </svg> <label>문서 전체 테마<select id="system"></select></label><small id="version"></small></div>
+    </svg> <label>화면 테마<select id="system"></select></label><small id="version"></small></div>
     <div class="switcher" aria-label="색상 모드" role="group">
       <button data-color="light" aria-pressed="true">밝게</button>
       <button data-color="dark" aria-pressed="false">어둡게</button>
@@ -42,6 +42,13 @@
         <p>테스트 데이터만 사용합니다. 부품을 눌러도 서버에 저장하지 않습니다.</p>
       </section>
     </div>
+    <h2 class="section-title">레이어와 기본 도형</h2>
+    <p>도형을 누르거나 레이어를 고른 뒤 가로와 세로 크기를 따로 조절하세요.</p>
+    <div id="basic-shapes" role="group" aria-label="기본 도형"></div>
+    <div class="controls" id="layer-controls">
+      <label>레이어<select id="layer"></select></label>
+    </div>
+    <div id="layer-canvas"></div>
     <h2 class="section-title">기본 요소 16종</h2>
     <div id="basic-elements"></div>
     <footer><span id="package"></span> Web Components</footer>

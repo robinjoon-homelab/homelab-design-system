@@ -41,6 +41,34 @@ test('all 16 wire elements and their catalog choices produce inert, non-form pre
   }
 });
 
+test('wire:text keeps its original inputs and accepts the 13 optional presentation roles', () => {
+  const roles = [
+    ['normal', '기본'], ['hl-brand', '상단 · 제품명'], ['hl-title', '화면 · 큰 제목'], ['hl-mid', '구역 제목'],
+    ['hl-body', '본문 · 값'], ['hl-sub', '보조 정보'], ['hl-label', '필드와 열 제목'], ['hl-mono', '시각 · 요청 ID'],
+    ['hl-id', '코드 · 보조 값'], ['hl-pending', '출력 대기'], ['hl-good', '저장 완료와 활성'],
+    ['hl-retry', '재시도 중'], ['hl-fail', '처리 실패'],
+  ];
+  assert.deepEqual(elements.text.props.role, {
+    type: 'enum', label: '글자 역할', optional: true, initial: 'normal',
+    options: roles.map(([value, label]) => ({ value, label })),
+  });
+  const old = Object.freeze({ label: '텍스트', value: '<b>기록</b>' });
+  assert.deepEqual(draw('text', old), draw('text', { ...old, role: 'normal' }));
+  for (const [role] of roles) {
+    const node = draw('text', { ...old, role });
+    assert.equal(node.dataset.role, role);
+    assert.equal(node.attributes.role, undefined);
+    assert.equal(node.textContent, old.value);
+    assert.deepEqual(node.children, []);
+  }
+  for (const role of ['', null, 1, {}, ['normal'], 'constructor', 'alert', 'hl-title extra']) {
+    assert.throws(() => draw('text', { role }), TypeError);
+  }
+  for (const kind of Object.keys(elements).filter(kind => kind !== 'text')) {
+    assert.throws(() => draw(kind, { role: 'normal' }), TypeError);
+  }
+});
+
 test('long labels, multiline input, dropdown and toolbar glyphs keep their visual structure', () => {
   const label = '아주 긴 이름'.repeat(50);
   const value = '첫 줄\n둘째 줄';

@@ -1,5 +1,6 @@
 import React from 'react';
 import { createRoot } from 'react-dom/client';
+import { showLayers } from './layers.js';
 import './styles.css';
 
 const systems = Object.values(import.meta.glob('../systems/*/system.json', { eager: true, import: 'default' }));
@@ -9,11 +10,12 @@ const el = id => document.getElementById(id);
 const url = new URL(location.href);
 const system = systems.find(item => item.id === (url.searchParams.get('system') || 'homelab')) ?? systems[0];
 const catalog = catalogs[`../systems/${system.id}/dist/catalog.json`];
-const { components, elements } = catalog;
+const { components, elements, primitives } = catalog;
 // The build verifies that these modules are identical for every theme.
 const bundles = import.meta.glob(['../systems/*/dist/index.js', '../systems/*/dist/flow.js']);
 const load = file => bundles[`../systems/${system.id}/dist/${file}`]();
-const [{ createPreview, createElementPreview }] = await Promise.all([load('flow.js'), load('index.js')]);
+const [flow] = await Promise.all([load('flow.js'), load('index.js')]);
+const { createPreview, createElementPreview } = flow;
 const themeStyle = document.createElement('style');
 document.head.append(themeStyle);
 
@@ -23,7 +25,8 @@ function applyTheme() {
   themeStyle.textContent = styles[`../systems/${id}/dist/${id}.css`];
   el('version').textContent = 'v' + item.version;
   el('package').textContent = item.name;
-  el('count').textContent = Object.keys(elements).length + '개 기본 요소 · ' + Object.keys(components).length + '개 공통 부품';
+  el('count').textContent = Object.keys(elements).length + '개 기본 요소 · ' +
+    Object.keys(components).length + '개 공통 부품 · ' + Object.keys(primitives).length + '개 레이어';
   document.title = item.label + ' · 공통 요소';
   url.searchParams.set('system', id);
   history.replaceState(null, '', url);
@@ -36,6 +39,8 @@ applyTheme();
 for (const [tag, spec] of Object.entries(components)) el('component').add(new Option(spec.label, tag));
 const initial = url.searchParams.get('component');
 el('component').value = Object.hasOwn(components, initial) ? initial : 'wa-button';
+
+showLayers(catalog, flow);
 
 for (const [kind, spec] of Object.entries(elements)) {
   const item = document.createElement('section');
@@ -162,5 +167,5 @@ editComponent();
 
 if (url.searchParams.has('verify')) {
   const { verify } = await import('../tests/browser.js');
-  await verify({ createPreview, catalog, system, applyTheme });
+  await verify({ ...flow, catalog, system, applyTheme });
 }

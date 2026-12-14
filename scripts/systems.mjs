@@ -15,7 +15,7 @@ export function validateSystem(value, id) {
   if (typeof value.name !== 'string' || !/^@[a-z0-9-]+\/[a-z][a-z0-9-]*$/.test(value.name)) {
     throw Error('Invalid package name: ' + id);
   }
-  if (Object.hasOwn(value, 'components') || Object.hasOwn(value, 'elements')) {
+  if (['components', 'elements', 'primitives', 'sizing', 'themeContract'].some(key => Object.hasOwn(value, key))) {
     throw Error('Cannot override the common component list in a theme: ' + id);
   }
   return value;
