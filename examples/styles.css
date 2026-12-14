@@ -54,6 +54,41 @@ footer { padding: 26px 0; }
 }
 
 .section-title { margin: 44px 0 16px; font-size: 24px; }
+#basic-shapes {
+  display: grid;
+  margin-top: var(--hl-space-16);
+  gap: var(--hl-space-12);
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+#basic-shapes button {
+  display: grid;
+  justify-items: center;
+  gap: var(--hl-space-12);
+  margin: 0;
+  padding: var(--hl-space-16) 0;
+  background: var(--hl-surface);
+  border-radius: var(--hl-radius-group);
+  font-size: var(--hl-label-size);
+}
+#basic-shapes button[aria-pressed="true"] {
+  background: var(--hl-wash);
+  box-shadow: inset 0 0 0 2px var(--hl-action);
+}
+#layer-controls { margin-top: var(--hl-space-24); }
+#layer-controls input { width: 6em; }
+#layer-canvas {
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: safe center;
+  height: 184px;
+  overflow: auto;
+  border: 1px solid var(--hl-line);
+  border-radius: var(--hl-radius-group);
+  background: radial-gradient(var(--hl-line) 1px, transparent 1px) center / 12px 12px;
+}
+@media (width < 735px) {
+  #basic-shapes { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+}
 #basic-elements { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(min(220px,100%),1fr)); }
 #basic-elements section { padding: 16px; }
 #basic-elements h3 { margin: 0 0 16px; font: 500 13px/1.4 var(--hl-font-sans); color: var(--hl-muted); }

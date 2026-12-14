@@ -1,5 +1,6 @@
 import { components } from './catalog.js';
 export { elements, createElementPreview } from './elements.js';
+export { primitives, sizing, createPrimitiveLayer, validatePrimitive, applySizing } from './primitives.js';
 
 function isRecord(value) {
   return value !== null && typeof value === 'object' && Object.getPrototypeOf(value) === Object.prototype;

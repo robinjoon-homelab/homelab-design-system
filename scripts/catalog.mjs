@@ -1,8 +1,8 @@
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { components } from '../src/catalog.js';
-
 import { elements } from '../src/elements.js';
+import { primitives, sizing } from '../src/primitives.js';
 
 const layouts = { 'hl-stack': 'HlStack', 'hl-grid': 'HlGrid', 'hl-cluster': 'HlCluster' };
 
@@ -71,7 +71,7 @@ export async function buildCatalog(system, distDir) {
   const manifest = createManifest(upstream);
   const catalog = {
     schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
-    version: system.version, webAwesomeVersion, themeContract: 1, components, elements,
+    version: system.version, webAwesomeVersion, themeContract: 1, components, elements, primitives, sizing,
   };
   await mkdir(distDir, { recursive: true });
   await writeFile(join(distDir, 'custom-elements.json'), JSON.stringify(manifest, null, 2) + '\n');

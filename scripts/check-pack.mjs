@@ -27,13 +27,23 @@ for (const { id, version, name, path, sha256 } of registry.systems) {
       assert.equal(createHash('sha256').update(data).digest('hex'), hash, file);
     }
     const test = `
-      import { validateNode } from '${name}/flow';
+      import { validateNode, validatePrimitive, elements, primitives, sizing } from '${name}/flow';
+      import catalog from '${name}/catalog.json' with { type: 'json' };
+      import assert from 'node:assert/strict';
       import { accessSync } from 'node:fs';
       for (const key of ${JSON.stringify(Object.keys(pkg.exports))}) {
         accessSync(new URL(import.meta.resolve(key.replace(/^\\./, '${name}'))));
       }
       const tags = ${JSON.stringify(Object.keys(components))};
+      assert.deepEqual(Object.keys(catalog.components), tags);
       for (const component of tags) validateNode({ id: 'item', component });
+      assert.equal(catalog.themeContract, 1);
+      assert.deepEqual(catalog.elements, elements);
+      assert.deepEqual(catalog.primitives, primitives);
+      assert.deepEqual(catalog.sizing, sizing);
+      for (const shape of catalog.primitives.shape.shapes) {
+        validatePrimitive('shape', { shape, width: { mode: 'percent', value: 50 } });
+      }
     `;
     execFileSync(process.execPath, ['--input-type=module', '-e', test], { cwd: consumer });
     console.log('Verified offline install: ' + name + '@' + version);

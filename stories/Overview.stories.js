@@ -1,5 +1,6 @@
 import { html } from 'lit';
 import { createElementPreview, elements } from '../src/elements.js';
+import { createPrimitiveLayer } from '../src/primitives.js';
 import { catalogs } from './systems.js';
 
 const palettes = import.meta.glob('../systems/*/dist/tokens.json', { eager: true, import: 'default' });
@@ -60,4 +61,24 @@ export const Elements = {
         </article>
       `)}
     </hl-grid>`,
+};
+
+export const Layers = {
+  name: '도형과 크기',
+  render: (_, { globals }) => {
+    const { primitives } = catalogs[globals.system];
+    return html`
+      <hl-stack gap="16">
+        ${primitives.shape.shapes.map(shape => {
+          const row = createPrimitiveLayer('group', { layout: 'row', width: { mode: 'fill' } });
+          row.append(
+            createPrimitiveLayer('shape', { shape, width: { mode: 'fixed', value: 48 } }),
+            createPrimitiveLayer('text', { text: shape, width: { mode: 'hug' } }),
+            createPrimitiveLayer('shape', { shape: 'line', width: { mode: 'fill' } }),
+            createPrimitiveLayer('shape', { shape, width: { mode: 'percent', value: 25 } }),
+          );
+          return row;
+        })}
+      </hl-stack>`;
+  },
 };

@@ -48,7 +48,8 @@ async function stylesheet(system, dir, dist) {
   }
   const css = [
     (await read(join(dist, 'tokens.css'))).replace(/^:root,\s*/, ''),
-    '.hl-theme {', ...variables, '}', await read('src/theme.css'), await read('src/elements.css'), ...layouts,
+    '.hl-theme {', ...variables, '}', await read('src/theme.css'), await read('src/elements.css'),
+    await read('src/primitives.css'), ...layouts,
     await read(join(dir, 'theme.css')), '',
   ].join('\n');
   if (/@import|url\s*\(|:root\b/i.test(css)) throw Error('Unexpected global or external style: ' + system.id);

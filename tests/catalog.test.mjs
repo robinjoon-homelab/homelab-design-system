@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import test from 'node:test';
 import { buildCatalog, createManifest } from '../scripts/catalog.mjs';
 import { components } from '../src/catalog.js';
-import { createPreview, validateNode, elements } from '../src/flow.js';
+import { createPreview, validateNode, elements, primitives, sizing } from '../src/flow.js';
 
 const upstream = JSON.parse(await readFile('node_modules/@awesome.me/webawesome/dist/custom-elements.json', 'utf8'));
 const button = {
@@ -44,7 +44,8 @@ test('themes share the entire API with independent package identities', async t 
     const catalog = JSON.parse(await readFile(join(output, 'catalog.json'), 'utf8'));
     assert.deepEqual(catalog, {
       schemaVersion: 1, systemId: system.id, label: system.label, name: system.name,
-      version: system.version, webAwesomeVersion: upstream.package.version, themeContract: 1, components, elements,
+      version: system.version, webAwesomeVersion: upstream.package.version, themeContract: 1,
+      components, elements, primitives, sizing,
     });
     const manifest = JSON.parse(await readFile(join(output, 'custom-elements.json'), 'utf8'));
     const [module] = manifest.modules;
